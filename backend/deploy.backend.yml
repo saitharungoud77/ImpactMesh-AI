@@ -95,7 +95,9 @@ jobs:
           DOCS_BUCKET: ${{ secrets.DOCS_BUCKET }}
           SHA: ${{ github.sha }}
         run: |
-          CMD="git config --global --add safe.directory /opt/impactmesh && cd /opt/impactmesh && git fetch --depth 1 origin $SHA && git reset --hard $SHA && bash backend/terraform/update.sh $DOCS_BUCKET $AWS_REGION"
+          # SSM runs commands as root with no HOME set, so set it and pass safe.directory per command.
+          GIT="git -c safe.directory=/opt/impactmesh"
+          CMD="export HOME=/root && cd /opt/impactmesh && $GIT fetch --depth 1 origin $SHA && $GIT reset --hard $SHA && bash backend/terraform/update.sh $DOCS_BUCKET $AWS_REGION"
           COMMAND_ID=$(aws ssm send-command \
             --instance-ids "$INSTANCE_ID" \
             --document-name AWS-RunShellScript \

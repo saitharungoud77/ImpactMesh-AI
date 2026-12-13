@@ -3,6 +3,11 @@
 Every code change adds an entry **at the top**: date, type (Added / Changed / Fixed / Removed), what and why,
 files touched, context files updated. Deletions and bug fixes are logged too. (Rule: `CLAUDE.md`.)
 
+## 2026-12-13 · Fixed · Backend deploy: "fatal: $HOME not set" on the instance
+- SSM runs commands as root without HOME, so `git config --global` failed. The deploy command now sets
+  `HOME=/root` and passes `-c safe.directory=/opt/impactmesh` to each git call. File: `backend/deploy.backend.yml`
+  (copied to `.github/workflows/deploy-backend.yml`). Context: none.
+
 ## 2026-12-13 · Fixed · Terraform fits the AWS Free plan
 - `terraform apply` failed: RDS backup retention 7 days exceeds the Free plan maximum; `t3.medium` is not a Free plan
   instance type either. Defaults now: EC2 `m7i-flex.large` (Free plan eligible, 8 GB), RDS backups 1 day, storage gp2;
