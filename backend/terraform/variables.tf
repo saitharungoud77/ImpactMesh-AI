@@ -12,9 +12,9 @@ variable "region" {
 
 # --- EC2 (FastAPI backend + the three mock APIs)
 variable "instance_type" {
-  description = "t3.medium or larger: the knowledge index and agents need about 3 GB of memory."
+  description = "Needs about 3 GB of memory. m7i-flex.large (2 vCPU, 8 GB) is allowed on the AWS Free plan; on a Paid plan t3.medium also works."
   type        = string
-  default     = "t3.medium"
+  default     = "m7i-flex.large"
 }
 
 variable "root_volume_gb" {
@@ -56,6 +56,18 @@ variable "db_engine_version" {
 variable "db_instance_class" {
   type    = string
   default = "db.t4g.micro"
+}
+
+variable "db_backup_retention_days" {
+  description = "Days of automatic backups. The AWS Free plan allows at most 1; raise it (e.g. 7) on a Paid plan."
+  type        = number
+  default     = 1
+}
+
+variable "db_storage_type" {
+  description = "gp2 is covered by the Free plan; gp3 on a Paid plan."
+  type        = string
+  default     = "gp2"
 }
 
 variable "db_storage_gb" {

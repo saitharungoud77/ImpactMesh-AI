@@ -4,7 +4,7 @@ Creates, in your account's default VPC:
 
 | Resource | What it is |
 |---|---|
-| **EC2** (Amazon Linux 2023, `t3.medium`, Elastic IP) | Runs the FastAPI backend on port 8000 and the three mock APIs (8101-8103, local only) as systemd services |
+| **EC2** (Amazon Linux 2023, `m7i-flex.large`, Elastic IP) | Runs the FastAPI backend on port 8000 and the three mock APIs (8101-8103, local only) as systemd services |
 | **RDS PostgreSQL** (`db.t4g.micro`, encrypted, private) | The `impactmesh` database; optionally the `carsales` demo database too |
 | **S3 docs bucket** (private, encrypted, versioned) | `knowledge/` (documents the root-cause agent and the chat bot use) and `context/` (project notes) |
 | **SSM Parameter Store** (SecureString) | Database URL and password, admin password, OpenAI key; the instance reads them at boot |
@@ -58,7 +58,9 @@ terraform output -raw backend_origin_domain
 - **AI model**: set `openai_api_key` for model-written root-cause text and the chat bot. Without it the backend
   uses template text and the chat bot says it cannot reach a model.
 - **Uploaded files** on the Data Quality page are kept on the instance disk (`backend/data/uploads`).
-- **Cost**: EC2 `t3.medium` + RDS `db.t4g.micro` run all the time; `terraform destroy` removes everything
+- **AWS Free plan**: defaults fit it (`m7i-flex.large`, `db.t4g.micro`, 1-day backups, gp2). On a Paid plan you can
+  set `instance_type`, `db_backup_retention_days = 7` and `db_storage_type = "gp3"` in `terraform.tfvars`.
+- **Cost**: EC2 + RDS run all the time; `terraform destroy` removes everything
   (with `db_skip_final_snapshot = true` the database is deleted without a snapshot).
 
 ## Automatic deploys (GitHub Actions)

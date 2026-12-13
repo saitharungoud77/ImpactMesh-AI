@@ -3,6 +3,12 @@
 Every code change adds an entry **at the top**: date, type (Added / Changed / Fixed / Removed), what and why,
 files touched, context files updated. Deletions and bug fixes are logged too. (Rule: `CLAUDE.md`.)
 
+## 2026-12-13 · Fixed · Terraform fits the AWS Free plan
+- `terraform apply` failed: RDS backup retention 7 days exceeds the Free plan maximum; `t3.medium` is not a Free plan
+  instance type either. Defaults now: EC2 `m7i-flex.large` (Free plan eligible, 8 GB), RDS backups 1 day, storage gp2;
+  new variables `db_backup_retention_days`, `db_storage_type` for Paid plans.
+- Files: `backend/terraform/variables.tf`, `rds.tf`, `README.md`. Context: none.
+
 ## 2026-12-13 · Changed · Deploy workflows skip cleanly until the AWS secrets exist
 - First push: "Deploy to EC2" failed with "Could not load credentials" because the repository secrets are added
   only after `terraform apply`. Both workflows now start the deploy job with a check: if any secret is missing the
