@@ -1,0 +1,13 @@
+# Each part has its own ignore file: backend/.gitignore and frontend/.gitignore.
+# This one only keeps secrets and personal settings out of git, wherever they are.
+.env
+.env.*
+!.env.example
+*.local
+.claude/settings.local.json
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
