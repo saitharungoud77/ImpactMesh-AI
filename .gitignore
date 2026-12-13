@@ -11,3 +11,8 @@
 !.vscode/extensions.json
 .idea/
 .DS_Store
+
+# Tool caches, wherever a tool happened to run (e.g. pytest started in frontend/)
+.pytest_cache/
+.ruff_cache/
+__pycache__/

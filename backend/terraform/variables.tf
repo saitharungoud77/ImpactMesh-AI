@@ -40,6 +40,12 @@ variable "ssh_cidr" {
   default     = null
 }
 
+variable "web_cidr" {
+  description = "Who may open the website on port 80 when the instance serves it (web.sh): your IP as x.x.x.x/32, or 0.0.0.0/0 for anyone. null = closed."
+  type        = string
+  default     = null
+}
+
 variable "key_name" {
   description = "Existing EC2 key pair name, only needed if ssh_cidr is set."
   type        = string

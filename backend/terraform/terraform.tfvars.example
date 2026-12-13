@@ -6,4 +6,5 @@ admin_username = "admin@impactmesh.com"
 admin_password = "<8+ characters, letters with numbers or symbols>"
 openai_api_key = "" # optional
 # ssh_cidr     = "203.0.113.10/32" # optional; otherwise use SSM Session Manager
+# web_cidr     = "203.0.113.10/32" # opens port 80 for web.sh (the site without CloudFront)
 # key_name     = "my-key"

@@ -3,6 +3,20 @@
 Every code change adds an entry **at the top**: date, type (Added / Changed / Fixed / Removed), what and why,
 files touched, context files updated. Deletions and bug fixes are logged too. (Rule: `CLAUDE.md`.)
 
+## 2026-12-13 · Added · Website served from the EC2 instance (no CloudFront)
+- CloudFront was refused ("account must be verified"). Until AWS verifies the account, the instance serves the
+  built frontend itself: nginx on port 80 serves `site/dist/` (synced from the docs bucket) and forwards `/api/` to
+  the backend on 127.0.0.1:8000, so the app stays same-origin. Port 80 opens only for `web_cidr`; plain HTTP, so
+  for demos only. New output `web_url`. Port 8000 stays CloudFront-only, and the CloudFront path still works once
+  verified. Files: `backend/terraform/{web.sh,network.tf,variables.tf,outputs.tf,terraform.tfvars.example}`.
+  Context: none.
+
+## 2026-12-13 · Fixed · Pre-push check of the frontend
+- A stray `frontend/.pytest_cache/` (pytest once started from frontend/) would have been committed: the root
+  `.gitignore` now ignores `.pytest_cache/`, `.ruff_cache/` and `__pycache__/` anywhere.
+- Checked: no hard-coded backend address (the app calls relative `/api`, which CloudFront forwards), no secrets,
+  `.env` and `dist/` ignored. Context: none.
+
 ## 2026-12-13 · Fixed · EC2 start-up script printed the database password in its log
 - `user_data.sh.tftpl` traced every command (`set -x`), so the line with `PGPASSWORD` reached
   `/var/log/impactmesh-setup.log`. Tracing now stops before any secret is read (`set +x`); each later step prints a

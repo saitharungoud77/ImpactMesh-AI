@@ -29,6 +29,18 @@ resource "aws_security_group" "backend" {
     prefix_list_ids = [data.aws_ec2_managed_prefix_list.cloudfront.id]
   }
 
+  # Website on port 80, served by nginx on this instance while CloudFront is unavailable (web.sh).
+  dynamic "ingress" {
+    for_each = var.web_cidr == null ? [] : [var.web_cidr]
+    content {
+      description = "Website (nginx) from the allowed range"
+      from_port   = 80
+      to_port     = 80
+      protocol    = "tcp"
+      cidr_blocks = [ingress.value]
+    }
+  }
+
   dynamic "ingress" {
     for_each = var.ssh_cidr == null ? [] : [var.ssh_cidr]
     content {

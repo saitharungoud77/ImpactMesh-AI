@@ -21,3 +21,8 @@ output "ssm_prefix" {
   description = "Where the backend's secrets are stored."
   value       = local.ssm_prefix
 }
+
+output "web_url" {
+  description = "The website when the instance serves it itself (web.sh, port 80, plain HTTP)."
+  value       = "http://${aws_eip.backend.public_ip}"
+}
