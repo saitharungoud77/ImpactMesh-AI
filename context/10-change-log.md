@@ -3,6 +3,13 @@
 Every code change adds an entry **at the top**: date, type (Added / Changed / Fixed / Removed), what and why,
 files touched, context files updated. Deletions and bug fixes are logged too. (Rule: `CLAUDE.md`.)
 
+## 2026-12-13 · Fixed · EC2 start-up script printed the database password in its log
+- `user_data.sh.tftpl` traced every command (`set -x`), so the line with `PGPASSWORD` reached
+  `/var/log/impactmesh-setup.log`. Tracing now stops before any secret is read (`set +x`); each later step prints a
+  short `== step` line instead. Applying this replaces the instance; rotate the DB password in the same apply
+  (`-replace=random_password.db`). The carsales data source is now upserted, so its saved password follows a
+  change. File: `backend/terraform/user_data.sh.tftpl`. Context: none.
+
 ## 2026-12-13 · Fixed · Backend deploy: "fatal: $HOME not set" on the instance
 - SSM runs commands as root without HOME, so `git config --global` failed. The deploy command now sets
   `HOME=/root` and passes `-c safe.directory=/opt/impactmesh` to each git call. File: `backend/deploy.backend.yml`
