@@ -55,19 +55,41 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
+      - name: Check the deploy secrets are set
+        id: ready
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          BACKEND_INSTANCE_ID: ${{ secrets.BACKEND_INSTANCE_ID }}
+          DOCS_BUCKET: ${{ secrets.DOCS_BUCKET }}
+        run: |
+          missing=""
+          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY BACKEND_INSTANCE_ID DOCS_BUCKET; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice::Deploy skipped: add these repository secrets first:$missing (see the terraform README)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.ready.outputs.ok == 'true'
       - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.ready.outputs.ok == 'true'
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
       - name: Upload knowledge documents to S3
+        if: steps.ready.outputs.ok == 'true'
         run: |
           aws s3 sync backend/knowledge "s3://${{ secrets.DOCS_BUCKET }}/knowledge/" --delete
           aws s3 sync context "s3://${{ secrets.DOCS_BUCKET }}/context/" --delete --exclude "*" --include "*.md"
 
       - name: Update the instance (git pull, packages, docs, restart)
+        if: steps.ready.outputs.ok == 'true'
         env:
           INSTANCE_ID: ${{ secrets.BACKEND_INSTANCE_ID }}
           DOCS_BUCKET: ${{ secrets.DOCS_BUCKET }}

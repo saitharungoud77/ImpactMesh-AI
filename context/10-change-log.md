@@ -3,6 +3,12 @@
 Every code change adds an entry **at the top**: date, type (Added / Changed / Fixed / Removed), what and why,
 files touched, context files updated. Deletions and bug fixes are logged too. (Rule: `CLAUDE.md`.)
 
+## 2026-12-13 · Changed · Deploy workflows skip cleanly until the AWS secrets exist
+- First push: "Deploy to EC2" failed with "Could not load credentials" because the repository secrets are added
+  only after `terraform apply`. Both workflows now start the deploy job with a check: if any secret is missing the
+  deploy steps are skipped with a notice naming the missing secrets (job green); the checks still run.
+- Files: `backend/deploy.backend.yml`, `frontend/deploy.frontend.yml` (copied to `.github/workflows/`). Context: none.
+
 ## 2026-12-13 · Added · `.gitattributes` (line endings)
 - Keeps Linux line endings for `*.sh`, `*.tftpl`, `*.yml`, `*.tf` (the EC2 start-up script and `update.sh` would
   fail with Windows endings); `*.ps1` keeps Windows endings. No code changed. Context: none.
