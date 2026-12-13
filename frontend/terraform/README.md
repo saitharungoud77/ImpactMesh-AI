@@ -38,8 +38,7 @@ keeps `index.html` always fresh and clears it from CloudFront's cache.
 
 ## Automatic deploys (GitHub Actions)
 
-The workflow is kept as `frontend/deploy.frontend.yml`. GitHub only runs workflows from `.github/workflows/`, so copy it
-there once: `.github/workflows/deploy-frontend.yml`.
+The workflow lives in `.github/workflows/deploy-frontend.yml` (GitHub only runs workflows from that folder).
 
 `.github/workflows/deploy-frontend.yml` runs on every push to `main` that touches `frontend/`: `npm ci`,
 lint and build, then it uploads `dist` to the bucket and clears `index.html` from CloudFront's cache.

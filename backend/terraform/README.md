@@ -65,8 +65,7 @@ terraform output -raw backend_origin_domain
 
 ## Automatic deploys (GitHub Actions)
 
-The workflow is kept as `backend/deploy.backend.yml`. GitHub only runs workflows from `.github/workflows/`, so copy it
-there once: `.github/workflows/deploy-backend.yml`.
+The workflow lives in `.github/workflows/deploy-backend.yml` (GitHub only runs workflows from that folder).
 
 `.github/workflows/deploy-backend.yml` runs on every push to `main` that touches `backend/` or `context/`:
 ruff and pytest, then it uploads `backend/knowledge` and `context` to the docs bucket and, through SSM, makes the

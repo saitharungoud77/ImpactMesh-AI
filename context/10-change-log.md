@@ -3,6 +3,13 @@
 Every code change adds an entry **at the top**: date, type (Added / Changed / Fixed / Removed), what and why,
 files touched, context files updated. Deletions and bug fixes are logged too. (Rule: `CLAUDE.md`.)
 
+## 2026-12-13 · Removed · Project folder clean-up
+- The copies `backend/deploy.backend.yml` and `frontend/deploy.frontend.yml` were identical to
+  `.github/workflows/`, so they were removed; the terraform READMEs now point to `.github/workflows/`.
+- Cache folders (`__pycache__`, `.pytest_cache`, `.ruff_cache`, a stray `frontend/.pytest_cache`) removed; they
+  are rebuilt when needed. `frontend/terraform/.terraform.lock.hcl` is now committed, like the backend one.
+  Backup: `backups/ImpactMesh-cleanup-20261213/`. Context: none.
+
 ## 2026-12-13 · Added · Website served from the EC2 instance (no CloudFront)
 - CloudFront was refused ("account must be verified"). Until AWS verifies the account, the instance serves the
   built frontend itself: nginx on port 80 serves `site/dist/` (synced from the docs bucket) and forwards `/api/` to
