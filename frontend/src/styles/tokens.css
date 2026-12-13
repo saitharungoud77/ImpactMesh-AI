@@ -1,0 +1,64 @@
+/* Design tokens shared by both themes. Dark navy is the default; light is set by
+   data-theme="light" on <html> (see components/layout/ThemeProvider.tsx). Source: approved UI design. */
+:root {
+  --ink: 255, 255, 255;
+  --deep: 7, 11, 31;
+  --bg: #070b1f;
+  --text: #ffffff;
+  --text2: #e6eaf7;
+  --muted: #aeb7d6;
+  --faint: #8f9ac0;
+  --eyebrow: #8b9cff;
+  --accent: #9db8ff;
+  --code: #c9d6ff;
+  --ok: #6ee7b7;
+  --warn: #fdba74;
+  --danger: #fca5a5;
+  --violet: #c4b5fd;
+  --sky: #7dd3fc;
+  --grad-from: #4f8bff;
+  --grad-to: #8b5cf6;
+  --glass-bg: rgba(var(--ink), 0.045);
+  --glass-border: rgba(var(--ink), 0.09);
+  --glass-shadow: none;
+
+  /* Report "answer band" (Signal direction): a dark teal hero in both themes. */
+  --band-bg: #10201e;
+  --band-card: #1b302d;
+  --band-text: #f3f5f4;
+  --band-muted: #8fd3c9;
+  --band-alert: #4a1d1d;
+  --band-alert-text: #fca5a5;
+  --signal: #0f766e;
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --ink: 15, 23, 42;
+  --deep: 255, 255, 255;
+  --bg: #f5f7fb;
+  --text: #0f172a;
+  --text2: #1e293b;
+  --muted: #475569;
+  --faint: #64748b;
+  --eyebrow: #4338ca;
+  --accent: #1d4ed8;
+  --code: #1e293b;
+  --ok: #047857;
+  --warn: #c2410c;
+  --danger: #b91c1c;
+  --violet: #6d28d9;
+  --sky: #0369a1;
+  --glass-bg: #ffffff;
+  --glass-border: #e2e8f0;
+  --glass-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 10px 30px rgba(15, 23, 42, 0.06);
+
+  --band-bg: #10201e;
+  --band-card: #1b302d;
+  --band-text: #f3f5f4;
+  --band-muted: #8fd3c9;
+  --band-alert: #4a1d1d;
+  --band-alert-text: #fca5a5;
+  --signal: #0f766e;
+  color-scheme: light;
+}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&family=Archivo:wdth,wght@100,400;100,600;125,800;125,900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <title>ImpactMesh AI</title>
+    <!-- Start-up splash: plain HTML/CSS so it shows instantly, before the app's JavaScript loads.
+         src/lib/splash.ts fades it out after about 2.2 s. -->
+    <style>
+      #splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center;
+        justify-content: center; gap: 28px; background: #fff; color: #0a0a0a; font-family: Archivo, Inter, sans-serif;
+        transition: opacity .45s ease, transform .45s ease; }
+      #splash.splash-out { opacity: 0; transform: scale(1.03); pointer-events: none; }
+      #splash .ring { width: 64px; height: 64px; box-sizing: border-box; border-radius: 50%; border: 9px solid #1f3bff;
+        border-right-color: #ff5a1f; animation: splash-spin 1.1s linear infinite; }
+      #splash .name { margin: 0; font-size: clamp(44px, 8vw, 96px); font-weight: 900; font-stretch: 125%;
+        letter-spacing: -0.03em; line-height: 1; display: flex; gap: .25em; }
+      #splash .name span { display: inline-block; animation: splash-rise .7s cubic-bezier(.2,.8,.2,1) backwards; }
+      #splash .name span + span { color: #1f3bff; animation-delay: .15s; }
+      #splash .bar { width: min(320px, 70vw); height: 4px; background: #ededed; }
+      #splash .bar i { display: block; height: 100%; background: #0a0a0a; animation: splash-fill 2.1s cubic-bezier(.4,0,.2,1) forwards; }
+      #splash .tag { margin: 0; font: 500 13px 'IBM Plex Mono', monospace; letter-spacing: .08em;
+        animation: splash-rise .7s .35s cubic-bezier(.2,.8,.2,1) backwards; }
+      @keyframes splash-spin { to { transform: rotate(360deg); } }
+      @keyframes splash-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+      @keyframes splash-fill { from { width: 0; } to { width: 100%; } }
+      @media (prefers-reduced-motion: reduce) { #splash * { animation: none !important; } }
+    </style>
+  </head>
+  <body>
+    <div id="splash" role="status" aria-label="Loading ImpactMesh AI">
+      <div class="ring" aria-hidden="true"></div>
+      <p class="name"><span>ImpactMesh</span><span>AI</span></p>
+      <div class="bar" aria-hidden="true"><i></i></div>
+      <p class="tag">DETECT · UNDERSTAND · RESOLVE · PREVENT</p>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

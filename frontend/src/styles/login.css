@@ -1,0 +1,20 @@
+/* Sign-in page: the mesh draws itself, nodes pop in, the card comes in from a blur (design option A2). */
+@keyframes mesh-draw { to { stroke-dashoffset: 0 } }
+@keyframes mesh-pop { from { opacity: 0; transform: scale(0) } to { opacity: 1; transform: scale(1) } }
+@keyframes mesh-glow { 0%, 100% { opacity: .55 } 50% { opacity: 1 } }
+@keyframes login-in { from { opacity: 0; filter: blur(14px); transform: scale(.96) } to { opacity: 1; filter: none; transform: none } }
+
+.mesh-line { stroke: #4f8bff; stroke-opacity: .5; stroke-width: 1.5; stroke-dasharray: 400; stroke-dashoffset: 400;
+  animation: mesh-draw 1.2s ease forwards; transition: stroke .4s, stroke-opacity .4s }
+.mesh-node { fill: #8b5cf6; transform-box: fill-box; transform-origin: center; opacity: 0;
+  animation: mesh-pop .4s cubic-bezier(.3, 1.6, .5, 1) forwards, mesh-glow 2.4s 1.4s ease-in-out infinite; transition: fill .4s }
+.mesh-ok .mesh-line { stroke: #34d399; stroke-opacity: .9 }
+.mesh-ok .mesh-node { fill: #34d399 }
+.mesh-bad .mesh-line { stroke: #f87171; stroke-opacity: .85 }
+.mesh-bad .mesh-node { fill: #f87171 }
+
+.login-card { animation: login-in .8s .5s cubic-bezier(.2, .7, .2, 1) both }
+
+@media (prefers-reduced-motion: reduce) {
+  .mesh-line, .mesh-node, .login-card { animation: none; opacity: 1; stroke-dashoffset: 0 }
+}

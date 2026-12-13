@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+@import './styles/tokens.css';
+@import './styles/components.css';
+
+/* Map tokens to Tailwind utilities: bg-bg, text-muted, text-ok, font-display ... */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-text: var(--text);
+  --color-text2: var(--text2);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-eyebrow: var(--eyebrow);
+  --color-accent: var(--accent);
+  --color-code: var(--code);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-violet: var(--violet);
+  --color-sky: var(--sky);
+  --color-line: rgba(var(--ink), 0.1);
+  --color-tint: rgba(var(--ink), 0.05);
+  --color-band: var(--band-bg);
+  --color-band-card: var(--band-card);
+  --color-band-text: var(--band-text);
+  --color-band-muted: var(--band-muted);
+  --color-band-alert: var(--band-alert);
+  --color-band-alert-text: var(--band-alert-text);
+  --color-signal: var(--signal);
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-display: 'Space Grotesk', Inter, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--text2);
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(1100px 640px at 85% -10%, rgba(139, 92, 246, 0.28), transparent 60%),
+    radial-gradient(900px 560px at -5% 25%, rgba(79, 139, 255, 0.2), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+  transition: background-color 0.4s, color 0.4s;
+}
+
+@layer base {
+  h1, h2, h3 { font-family: var(--font-display); color: var(--text); margin: 0; }
+  a { color: var(--accent); }
+}
+:focus-visible { outline: 2px solid var(--grad-from); outline-offset: 2px; }
