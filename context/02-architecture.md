@@ -101,5 +101,8 @@ alerts · `mcp_tools` MCP server/client · `rag` ChromaDB · `core` config, db, 
   services, port 8000 only from CloudFront), RDS PostgreSQL (private, encrypted), S3 for knowledge and context
   documents (synced to the instance at boot), secrets in SSM. `frontend/terraform`: private S3 + CloudFront, with
   `/api/*` forwarded to the backend so the app is one HTTPS address. CloudFront to EC2 is HTTP (POC).
+- **Website from EC2 until CloudFront is allowed.** AWS refused CloudFront on this new account, so nginx on the
+  instance serves `frontend/dist` on port 80 (open only for `web_cidr`) and forwards `/api/` to 127.0.0.1:8000:
+  same origin, no CORS. Published with `backend/terraform/web-deploy.ps1`. Plain HTTP for now.
 
 Record new decisions here, not in chat history.

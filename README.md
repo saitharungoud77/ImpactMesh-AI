@@ -52,9 +52,10 @@ with `qwen2.5:7b`. No Docker. Create the `impactmesh` login and database once:
 
 First time only, set up the backend and frontend (PowerShell, from the project root). Each part has its own
 README, `.env.example` and `.gitignore`: [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md).
-To run it on AWS: [backend/terraform](backend/terraform/README.md) (EC2 + RDS + S3 docs) first, then
-[frontend/terraform](frontend/terraform/README.md) (S3 + CloudFront). After that, every push to `main` deploys
-automatically with GitHub Actions (`.github/workflows/deploy-backend.yml`, `deploy-frontend.yml`).
+To run it on AWS: [backend/terraform](backend/terraform/README.md) (EC2 + RDS + S3 docs). The website is served
+from the same instance by nginx on port 80 (`backend/terraform/web-deploy.ps1`), because AWS has not yet allowed
+CloudFront on this account; [frontend/terraform](frontend/terraform/README.md) (S3 + CloudFront, HTTPS) is ready for
+when it does. Every push to `main` deploys the backend automatically (`.github/workflows/deploy-backend.yml`).
 
 ```powershell
 cd backend; Copy-Item .env.example .env           # then edit backend\.env: ADMIN_PASSWORD, DB passwords, keys
@@ -112,7 +113,7 @@ ImpactMesh-AI/
 │       ├── hooks/                useAsync, useAuth, useInvestigation (SSE), useTheme
 │       ├── lib/                  api.ts (typed client + token), auth, pipelines and type files
 │       └── styles/               tokens.css (dark + light), components.css, login.css
-│   └── terraform/                AWS: private S3 + CloudFront
+│   └── terraform/                AWS: private S3 + CloudFront (for later)
 ├── backend/                      FastAPI (own README, requirements, .env.example, .gitignore)
 │   ├── app/
 │   │   ├── main.py               entry point
@@ -152,7 +153,7 @@ ImpactMesh-AI/
 | RAG | ChromaDB + sentence-transformers (all-MiniLM-L6-v2) |
 | LLM | Ollama (default, local) or OpenAI (optional key on the Settings page) |
 | Runtime | Local PostgreSQL 16+ (tested on 18), started by hand in three terminals; no Docker |
-| Cloud (optional) | Terraform: EC2 + RDS + S3 (backend), S3 + CloudFront (frontend) |
+| Cloud (optional) | Terraform: EC2 + RDS + S3, website via nginx on EC2 (S3 + CloudFront ready for later) |
 
 ## Docs
 

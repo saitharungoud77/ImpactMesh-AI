@@ -25,6 +25,11 @@ Listed openly so nobody discovers them in a demo. Add a gap here the moment you 
 
 - AWS (Terraform): CloudFront reaches the backend over plain HTTP on port 8000 (only CloudFront's addresses may
   connect); production should add a load balancer with HTTPS. Terraform state holds the secrets: keep it private.
+- AWS: CloudFront is not allowed on the account yet, so the live site is plain HTTP on port 80 from the instance
+  (`web_cidr`). Use a domain + Let's Encrypt for HTTPS, and do not reuse real passwords on it.
+- AWS: the database password appeared in an early setup log; rotate it with
+  `terraform apply -replace="random_password.db"` (this also replaces the instance).
+- `backend/sql/carsales/generate.py` is over 150 lines: it is mostly sample-data tables, kept as one file.
 
 ## Limits
 

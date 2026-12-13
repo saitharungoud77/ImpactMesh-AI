@@ -8,7 +8,7 @@ Creates, in your account's default VPC:
 | **RDS PostgreSQL** (`db.t4g.micro`, encrypted, private) | The `impactmesh` database; optionally the `carsales` demo database too |
 | **S3 docs bucket** (private, encrypted, versioned) | `knowledge/` (documents the root-cause agent and the chat bot use) and `context/` (project notes) |
 | **SSM Parameter Store** (SecureString) | Database URL and password, admin password, OpenAI key; the instance reads them at boot |
-| **Security groups** | Port 8000 only from CloudFront; PostgreSQL only from the instance; SSH only if you set `ssh_cidr` |
+| **Security groups** | Port 8000 only from CloudFront; port 80 (website) only if you set `web_cidr`; PostgreSQL only from the instance; SSH only if you set `ssh_cidr` |
 | **IAM role** | Session Manager access, read its own SSM settings, read the docs bucket |
 
 ## Deploy
@@ -62,6 +62,23 @@ terraform output -raw backend_origin_domain
   set `instance_type`, `db_backup_retention_days = 7` and `db_storage_type = "gp3"` in `terraform.tfvars`.
 - **Cost**: EC2 + RDS run all the time; `terraform destroy` removes everything
   (with `db_skip_final_snapshot = true` the database is deleted without a snapshot).
+
+## Website from this instance (current setup)
+
+AWS has not yet allowed CloudFront on this account ("account must be verified"; support asked for a longer
+period of usage first). Until then the instance serves the website itself: nginx on port 80 serves the built
+frontend and forwards `/api/` to the backend on 127.0.0.1:8000, so the app is one address.
+
+1. In `terraform.tfvars` set `web_cidr = "0.0.0.0/0"` (anyone) or `"<your IP>/32"`, then `terraform apply`.
+2. Publish the frontend, and again after every frontend change:
+
+```powershell
+cd backend\terraform
+.\web-deploy.ps1          # npm build, upload to s3://<docs bucket>/site/dist/, run web.sh on the instance
+```
+
+`terraform output -raw web_url` is the address. It is plain HTTP: for HTTPS, point a domain at the Elastic IP
+and add a Let's Encrypt certificate, or switch to `frontend/terraform` once CloudFront is allowed.
 
 ## Automatic deploys (GitHub Actions)
 

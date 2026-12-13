@@ -55,5 +55,6 @@ frontend/src/
 
 ## On AWS
 
-Terraform in `terraform/`: a private S3 bucket and CloudFront (HTTPS, `/api/*` forwarded to the backend).
-See `terraform/README.md`.
+Now: the backend instance serves the built app with nginx on port 80 (`backend/terraform/web-deploy.ps1`, see
+`backend/terraform/README.md`). Later: `terraform/` here, a private S3 bucket and CloudFront (HTTPS, `/api/*`
+forwarded to the backend), once AWS allows CloudFront on the account. See `terraform/README.md`.

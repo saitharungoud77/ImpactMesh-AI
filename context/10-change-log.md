@@ -3,6 +3,15 @@
 Every code change adds an entry **at the top**: date, type (Added / Changed / Fixed / Removed), what and why,
 files touched, context files updated. Deletions and bug fixes are logged too. (Rule: `CLAUDE.md`.)
 
+## 2026-12-13 · Changed · Docs match the live AWS setup; one-command website publish
+- AWS support refused CloudFront for this account for now, but the READMEs still described S3 + CloudFront as the
+  live setup. They now say the site is served from the EC2 instance (nginx, port 80) and keep CloudFront as the
+  later option. New `backend/terraform/web-deploy.ps1` replaces the six manual commands: build, upload to the docs
+  bucket, run `web.sh` through SSM and wait for the result.
+- Files: `README.md`, `frontend/README.md`, `backend/terraform/{README.md,web-deploy.ps1}`,
+  `frontend/terraform/README.md`. Context: `02-architecture.md`, `13-known-issues.md` (plain HTTP, DB password
+  rotation, `generate.py` length). Backup: `backups/ImpactMesh-docs-web-20261213/`.
+
 ## 2026-12-13 · Removed · Project folder clean-up
 - The copies `backend/deploy.backend.yml` and `frontend/deploy.frontend.yml` were identical to
   `.github/workflows/`, so they were removed; the terraform READMEs now point to `.github/workflows/`.

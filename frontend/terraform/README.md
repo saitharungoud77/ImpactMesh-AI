@@ -10,6 +10,10 @@ HTTPS. CloudFront also forwards `/api/*` to the backend, so the app works on one
 | CloudFront function | Serves `index.html` for app addresses such as `/report/INV-1084` |
 | Origin access control + bucket policy | Only this distribution can read the bucket |
 
+> **Status:** AWS refused CloudFront on this account for now (new account; support asked for a longer period of
+> usage first). Until then the site is served from the backend instance: see "Website from this instance" in
+> `backend/terraform/README.md`. When CloudFront is allowed, `terraform apply` here and add the two secrets below.
+
 ## Deploy
 
 Deploy the backend first (`backend/terraform`) and copy its `backend_origin_domain` output.
