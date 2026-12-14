@@ -3,6 +3,10 @@
 Every code change adds an entry **at the top**: date, type (Added / Changed / Fixed / Removed), what and why,
 files touched, context files updated. Deletions and bug fixes are logged too. (Rule: `CLAUDE.md`.)
 
+## 2026-12-14 · Docs · Demo video link
+- Added the Loom demo video link (and the live app link) near the top of `README.md`. No code change.
+  Backup: `backups/ImpactMesh-demo-video-20261214/`.
+
 ## 2026-12-14 · Changed · Command Center prompt starts empty
 - The investigation prompt was pre-filled with the first suggestion. It now starts empty with a placeholder hint;
   the suggested commands below still fill it in one click, and Run stays disabled until something is typed.
