@@ -87,3 +87,22 @@ def list_schedules() -> list[dict]:
         r["history"] = db.fetch_all("""SELECT investigation_id, health, issues, created_at FROM app.health_history
                                        WHERE schedule_id = %s ORDER BY id DESC LIMIT 20""", (r["id"],))[::-1]
     return rows
+
+
+def add_schedule(source_id: int, agents: list[str], every_minutes: int, drop_threshold: int) -> int:
+    row = db.fetch_one("""INSERT INTO app.schedules (source_id, agents, every_minutes, drop_threshold)
+                          VALUES (%s, %s, %s, %s) RETURNING id""",
+                       (source_id, db.json(agents), every_minutes, drop_threshold))
+    return row["id"]
+
+
+def set_enabled(schedule_id: int, enabled: bool) -> None:
+    db.execute("UPDATE app.schedules SET enabled = %s WHERE id = %s", (enabled, schedule_id))
+
+
+def delete_schedule(schedule_id: int) -> None:
+    db.execute("DELETE FROM app.schedules WHERE id = %s", (schedule_id,))
+
+
+def get_schedule(schedule_id: int) -> dict | None:
+    return db.fetch_one("SELECT * FROM app.schedules WHERE id = %s", (schedule_id,))

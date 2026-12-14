@@ -55,3 +55,7 @@ def finish(run_id: int, status: str, rows_in: int, loaded: int, error: str | Non
 
 def latest_runs(limit: int = 10) -> list[dict]:
     return db.fetch_all("SELECT * FROM app.etl_runs ORDER BY id DESC LIMIT %s", (limit,))
+
+
+def last_run(job: str) -> dict | None:
+    return db.fetch_one("SELECT * FROM app.etl_runs WHERE job = %s ORDER BY id DESC LIMIT 1", (job,))

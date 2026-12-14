@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
 from app.auth.guard import actor
-from app.core import db, sources
+from app.core import sources
 from app.pipeline import defs, inbox, loader, tablemeta
 from app.schemas.requests import CustomPipelineIn, LoadDecision
 
@@ -62,15 +62,12 @@ async def check(pipeline_id: int, file: UploadFile) -> dict:
 
 @router.get("/{pipeline_id}/uploads")
 def uploads(pipeline_id: int) -> list[dict]:
-    return db.fetch_all("""SELECT id, filename, status, decision, approved_by, result, created_at, decided_at,
-                                  report->'rows' AS rows, report->'bad_rows' AS bad_rows
-                           FROM app.pipeline_uploads WHERE pipeline_id = %s ORDER BY id DESC LIMIT 20""",
-                        (pipeline_id,))
+    return loader.uploads(pipeline_id)
 
 
 @router.get("/uploads/{upload_id}")
 def upload(upload_id: int) -> dict:
-    row = db.fetch_one("SELECT * FROM app.pipeline_uploads WHERE id = %s", (upload_id,))
+    row = loader.get_upload(upload_id)
     if not row:
         raise HTTPException(404, "upload not found")
     row.pop("stored_path", None)

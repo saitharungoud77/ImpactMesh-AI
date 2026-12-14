@@ -3,7 +3,7 @@ import asyncio
 
 from fastapi import APIRouter, HTTPException
 
-from app.core import db, sources
+from app.core import sources
 from app.monitoring import alerts, drift, scheduler
 from app.schemas.requests import ScheduleIn, Toggle
 
@@ -20,27 +20,24 @@ def list_schedules() -> list[dict]:
 def add_schedule(body: ScheduleIn) -> dict:
     if not sources.get(body.source_id):
         raise HTTPException(404, "data source not found")
-    row = db.fetch_one("""INSERT INTO app.schedules (source_id, agents, every_minutes, drop_threshold)
-                          VALUES (%s, %s, %s, %s) RETURNING id""",
-                       (body.source_id, db.json(body.agents), body.every_minutes, body.drop_threshold))
-    return {"id": row["id"]}
+    return {"id": scheduler.add_schedule(body.source_id, body.agents, body.every_minutes, body.drop_threshold)}
 
 
 @router.patch("/schedules/{schedule_id}")
 def toggle_schedule(schedule_id: int, body: Toggle) -> dict:
-    db.execute("UPDATE app.schedules SET enabled = %s WHERE id = %s", (body.enabled, schedule_id))
+    scheduler.set_enabled(schedule_id, body.enabled)
     return {"id": schedule_id, "enabled": body.enabled}
 
 
 @router.delete("/schedules/{schedule_id}")
 def delete_schedule(schedule_id: int) -> dict:
-    db.execute("DELETE FROM app.schedules WHERE id = %s", (schedule_id,))
+    scheduler.delete_schedule(schedule_id)
     return {"deleted": schedule_id}
 
 
 @router.post("/schedules/{schedule_id}/run")
 async def run_now(schedule_id: int) -> dict:
-    row = db.fetch_one("SELECT * FROM app.schedules WHERE id = %s", (schedule_id,))
+    row = scheduler.get_schedule(schedule_id)
     if not row:
         raise HTTPException(404, "schedule not found")
     task = asyncio.create_task(scheduler.run_schedule(row))

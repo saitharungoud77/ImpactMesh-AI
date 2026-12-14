@@ -4,15 +4,14 @@ import re
 
 import pandas as pd
 from fastapi import APIRouter, HTTPException, UploadFile
-from sqlalchemy import create_engine
 
-from app.core import db, sources, systems
-from app.core.config import get_settings
+from app.core import sources, systems
 from app.demo import scenario
 from app.mcp_tools.client import mcp_database
+from app.pipeline import runlog
 from app.rag import store
 from app.schemas.requests import Chaos, ServiceRegister
-from app.services import registry
+from app.services import data_sources, registry
 
 router = APIRouter(prefix="/api", tags=["connections"])
 
@@ -29,7 +28,7 @@ async def overview() -> dict:
     postgres["dsn"] = re.sub(r"password=\S+", "password=***", re.sub(r"//[^@]*@", "//***@", src["dsn"]))
     postgres["source"] = sources.public(src)
     job = (systems.jobs_for(src) or ["etl_daily_orders"])[0]  # the active source's own pipeline
-    last = db.fetch_one("SELECT * FROM app.etl_runs WHERE job = %s ORDER BY id DESC LIMIT 1", (job,))
+    last = runlog.last_run(job)
     return {"postgres": postgres, "services": registry.list_services(),
             "pipeline": {"job": job, "last_run": last},
             "knowledge": store.list_sources()}
@@ -60,8 +59,8 @@ async def upload_table(file: UploadFile) -> dict:
     else:
         raise HTTPException(400, "upload a .csv or .xlsx file")
     table = f"upload_{name}"
-    frame.to_sql(table, create_engine(db.sqlalchemy_url()), schema=get_settings().profile_schema, if_exists="replace", index=False)
-    return {"table": table, "rows": len(frame), "columns": list(frame.columns), "schema": get_settings().profile_schema}
+    schema = data_sources.save_table(frame, table)
+    return {"table": table, "rows": len(frame), "columns": list(frame.columns), "schema": schema}
 
 
 @router.post("/demo/reset")

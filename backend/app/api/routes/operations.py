@@ -1,7 +1,7 @@
 """/api/pipelines (runs, jobs, drift guard), /api/demo/carsales, /api/knowledge, /api/settings."""
 from fastapi import APIRouter, HTTPException, UploadFile
 
-from app.core import db, llm
+from app.core import llm
 from app.demo import carsales
 from app.pipeline import guard, runlog, runner
 from app.pipeline.jobs import JOBS
@@ -21,8 +21,8 @@ def pipeline_jobs() -> list[dict]:
     """Every watched job with its drift-guard switch, baseline columns and last run."""
     out = []
     for name, job in JOBS.items():
-        last = db.fetch_one("SELECT id, status, finished_at FROM app.etl_runs WHERE job = %s ORDER BY id DESC LIMIT 1",
-                            (name,))
+        run = runlog.last_run(name)
+        last = {k: run[k] for k in ("id", "status", "finished_at")} if run else None
         out.append({"job": name, "system": job.system, "file": job.source_file, "target": job.target,
                     "guard": guard.enabled(name), "baseline": guard.baseline(name), "last_run": last})
     return out

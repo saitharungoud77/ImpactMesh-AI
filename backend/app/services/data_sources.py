@@ -1,5 +1,9 @@
 """Data-source use cases: test a connection, add one, browse a table. All reads go through the MCP server."""
-from app.core import sources
+from pandas import DataFrame
+from sqlalchemy import create_engine
+
+from app.core import db, sources
+from app.core.config import get_settings
 from app.mcp_tools.client import mcp_database
 from app.profiling.checks import qi
 from app.schemas.requests import SourceIn
@@ -47,3 +51,11 @@ async def browse(table: str, limit: int = 50) -> dict:
         rows = await mcp.query(f"SELECT * FROM {fq} LIMIT {int(limit)}")
         total = (await mcp.query(f"SELECT count(*) AS n FROM {fq}"))[0]["n"]
     return {"source": sources.public(src), "table": table, "columns": meta["columns"], "rows": rows, "total": total}
+
+
+def save_table(frame: DataFrame, table: str) -> str:
+    """Write an uploaded file to a new table in the demo database's profiled schema; returns the schema.
+    (The only write to client data, and only to the demo database: added sources stay read-only.)"""
+    schema = get_settings().profile_schema
+    frame.to_sql(table, create_engine(db.sqlalchemy_url()), schema=schema, if_exists="replace", index=False)
+    return schema

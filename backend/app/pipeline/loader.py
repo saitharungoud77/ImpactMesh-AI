@@ -127,3 +127,14 @@ def _finish(up: dict, status: str, action: str, by: str, result: dict) -> dict:
 def held_rows(upload_id: int) -> list[dict]:
     return db.fetch_all("SELECT row_no, reasons, row FROM app.pipeline_review WHERE upload_id = %s ORDER BY row_no",
                         (upload_id,))
+
+
+def uploads(pipeline_id: int) -> list[dict]:
+    return db.fetch_all("""SELECT id, filename, status, decision, approved_by, result, created_at, decided_at,
+                                  report->'rows' AS rows, report->'bad_rows' AS bad_rows
+                           FROM app.pipeline_uploads WHERE pipeline_id = %s ORDER BY id DESC LIMIT 20""",
+                        (pipeline_id,))
+
+
+def get_upload(upload_id: int) -> dict | None:
+    return db.fetch_one("SELECT * FROM app.pipeline_uploads WHERE id = %s", (upload_id,))
