@@ -1,10 +1,16 @@
-# Each part has its own ignore file: backend/.gitignore and frontend/.gitignore.
-# This one only keeps secrets and personal settings out of git, wherever they are.
+# Keeps secrets and personal settings out of git, wherever they are. backend/ and frontend/ add their own.
 .env
 .env.*
 !.env.example
 *.local
 .claude/settings.local.json
+
+# Terraform (infra/): providers, state (holds secrets) and your own variable values
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+crash.log
 
 # Editors / OS
 .vscode/*
@@ -12,7 +18,7 @@
 .idea/
 .DS_Store
 
-# Tool caches, wherever a tool happened to run (e.g. pytest started in frontend/)
+# Tool caches, wherever a tool happened to run
 .pytest_cache/
 .ruff_cache/
 __pycache__/

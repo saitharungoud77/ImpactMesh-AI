@@ -27,10 +27,3 @@ logs/
 .vscode/
 .idea/
 .DS_Store
-
-# Terraform: providers, state (holds secrets) and your own variable values
-terraform/.terraform/
-terraform/*.tfstate
-terraform/*.tfstate.*
-terraform/terraform.tfvars
-terraform/crash.log

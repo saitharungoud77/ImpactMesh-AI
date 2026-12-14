@@ -1,7 +1,7 @@
-# Publishes the frontend to the EC2 instance (nginx on port 80) while CloudFront is unavailable.
-# Builds frontend\dist, uploads it to the docs bucket (site/dist/), then runs web.sh on the instance through SSM.
+# Publishes the frontend to the EC2 instance: nginx with HTTPS (Let's Encrypt) for web_domain.
+# Builds frontend\dist, uploads it and web.sh to the docs bucket (site/), then runs web.sh on the instance via SSM.
 # Run from backend\terraform after "terraform apply":   .\web-deploy.ps1
-param([string]$Region = "ap-south-1")
+param([string]$Region = "ap-south-1", [string]$Frontend = "..\..\frontend")
 $ErrorActionPreference = "Stop"
 $env:AWS_PAGER = ""
 
@@ -12,14 +12,17 @@ try {
   $bucket = terraform output -raw docs_bucket; Check "terraform output docs_bucket"
   $id = terraform output -raw instance_id; Check "terraform output instance_id"
   $url = terraform output -raw web_url; Check "terraform output web_url"
+  $domain = terraform output -raw web_domain; Check "terraform output web_domain"
 
-  Push-Location ..\..\frontend
+  Push-Location $Frontend   # the frontend folder of this repo
   try {
     npm run build; Check "npm run build"
     aws s3 sync dist "s3://$bucket/site/dist/" --delete --region $Region; Check "upload to S3"
   } finally { Pop-Location }
 
-  $cmd = "bash /opt/impactmesh/backend/terraform/web.sh $bucket $Region"
+  # web.sh goes through S3 too, so the instance always runs this copy, whatever commit it has checked out.
+  aws s3 cp web.sh "s3://$bucket/site/web.sh" --region $Region; Check "upload web.sh"
+  $cmd = "aws s3 cp s3://$bucket/site/web.sh /tmp/web.sh --region $Region && bash /tmp/web.sh $bucket $Region $domain"
   $cid = aws ssm send-command --instance-ids $id --document-name AWS-RunShellScript `
     --parameters "commands=$cmd" --region $Region --query Command.CommandId --output text
   Check "ssm send-command"

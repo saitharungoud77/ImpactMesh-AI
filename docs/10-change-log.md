@@ -3,6 +3,94 @@
 Every code change adds an entry **at the top**: date, type (Added / Changed / Fixed / Removed), what and why,
 files touched, context files updated. Deletions and bug fixes are logged too. (Rule: `CLAUDE.md`.)
 
+## 2026-12-14 · Changed · One repo in the review layout; only AWS keys in GitHub; chat answers from ChromaDB
+- Back to one repo (ImpactMesh-AI, history kept) in the project review's layout: `frontend/`, `backend/`,
+  `infra/backend` + `infra/frontend` (Terraform and deploy scripts, moved out of the parts), `docs/` (was
+  `context/`), one `README.md` with the structure map, `.github/workflows/{backend,frontend}.yml`, each running only
+  when its own folders change. The two-repo copies are kept on disk only.
+- Pipelines need only `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`: both Terraform states are in
+  `impactmesh-tfstate-<account id>` (bucket derived from the account id); the backend pipeline reads
+  `instance_id` and `docs_bucket` from the backend state; `infra/frontend` reads the backend's `web_domain` with
+  `terraform_remote_state` (`backend_domain` is now an optional override). `infra/backend/versions.tf`: state in S3.
+- The instance is pointed at the repo with `git remote set-url` on every deploy and runs `infra/backend/update.sh`;
+  `user_data` is unchanged, so no rebuild. New output `repo_url` (used by `backend-deploy.ps1`).
+- Chat assistant (review point 23): README and `docs/` are indexed into ChromaDB at start (`store.ingest_project_docs`,
+  kind "project"); the assistant retrieves the closest sections (`assistant._knowledge`) instead of pasting the
+  files. Root-cause search and the Connect list leave project docs out. Test: `tests/test_assistant_rag.py`
+  (replaces `test_assistant_docs.py`).
+- New `docs/15-decisions.md` (review point 09). `CLAUDE.md`: "where things go" table, table owners, secrets and
+  review rules (point 11). Paths updated in READMEs, `docs/`, scripts and Terraform (`docs.tf` reads
+  `../../backend/knowledge` and `../../docs`).
+- Context: `02-architecture.md`, `04-tech-stack.md`, `05-end-to-end-flow.md`, `11-module-plan.md`,
+  `13-known-issues.md`, `README.md` (docs index). Backup: `backups/ImpactMesh-monorepo-20261214/`.
+
+## 2026-12-14 · Changed · Review fixes: competitor research, routes without SQL, tests, commit rules
+- New `context/14-competitors.md`: Datadog, Monte Carlo, Great Expectations, Soda and dbt tests, what each
+  covers, and how ImpactMesh differs (researched from vendor pages, with links).
+- Backend: routes no longer run SQL. New module functions hold it: `pipeline/runlog.last_run`,
+  `pipeline/loader.uploads/get_upload`, `monitoring/scheduler.add_schedule/set_enabled/delete_schedule/
+  get_schedule`, `services/data_sources.save_table`. Same queries, same responses.
+- Fixed (from the repo split): the chat assistant looked for `README.md` and `context/` one folder above the
+  backend; it now reads `OVERVIEW.md`, `context/` and `knowledge/` from the repo root.
+- Tests: `tests/test_rag.py` (answers come from ChromaDB after the source file is deleted, as the review
+  asked), `tests/test_assistant_docs.py`; frontend `src/lib/auth.test.ts` (roles) and
+  `src/components/features/investigation/agentStatus.test.ts` (live graph) with vitest; `npm test` runs in the
+  frontend pipeline.
+- Docs: `OVERVIEW.md` paths and structure map for the two repos; "Working on this repo" (small commits) in both
+  READMEs. Context: `02-architecture.md` (no-SQL-in-routes rule), `04-tech-stack.md`, `13-known-issues.md`,
+  `context/README.md`. Backup: `backups/ImpactMesh-review-fixes-20261214/`.
+
+## 2026-12-14 · Changed · Split into two repos: ImpactMesh-backend and ImpactMesh-frontend
+- The one repo `ImpactMesh-AI` became two sibling folders and GitHub repos. Backend repo = the old `backend/`
+  at its root; frontend repo = the old `frontend/` at its root. Both carry `context/`, `CLAUDE.md`,
+  `.gitattributes` and the old main README as `OVERVIEW.md` (two copies to keep in step).
+- Pipelines: `.github/workflows/backend.yml` (tests, upload docs, update the instance) and
+  `.github/workflows/frontend.yml` (lint, build, Terraform + Amplify publish), paths updated for the new roots.
+- EC2: the instance clones the backend repo into `/opt/impactmesh/backend`, so every path on it stays the same
+  (`user_data.sh.tftpl`, `update.sh`, `backend-deploy.ps1`, the workflow). Changing `user_data` rebuilds the
+  instance once (same database and Elastic IP). `repo_url` points at the new repo.
+- Other paths: `docs.tf` reads `context/` from the repo root; `web-deploy.ps1` builds `..\..\ImpactMesh-frontend`;
+  `app/core/config.py` reads only `.env` in the repo root. READMEs updated.
+- Terraform: backend state moved with the folder (`terraform/terraform.tfstate`); frontend state stays in S3.
+  Backups of the old layout: the `ImpactMesh-AI` folder itself (to be archived on GitHub).
+
+## 2026-12-14 · Changed · Frontend pipeline deploys to Amplify by itself
+- New `.github/workflows/frontend.yml` (replaces `frontend/.github/frontend.yml`, which targeted S3 + CloudFront and
+  could not run there): lint, build, then `terraform apply` (creates the Amplify app and branch if missing, imports
+  an app made by hand) and publishes the build, waiting for Amplify. Skips the deploy until `AWS_ACCESS_KEY_ID`,
+  `AWS_SECRET_ACCESS_KEY`, `TF_STATE_BUCKET` and `BACKEND_DOMAIN` are set.
+- `frontend/terraform/versions.tf`: state in S3 (`backend "s3" {}`, settings given at init) so the PC and the
+  pipeline share one state. README: one-time setup (state bucket, `-migrate-state`, GitHub settings).
+- Files: `.github/workflows/frontend.yml`, `frontend/terraform/{versions.tf,README.md}`, `frontend/README.md`,
+  `README.md`. Context: `02-architecture.md`, `13-known-issues.md`. Backup: `backups/ImpactMesh-pipeline-20261214/`.
+
+## 2026-12-14 · Added · HTTPS website (Let's Encrypt); Amplify forwards /api over HTTPS
+- `terraform apply` for Amplify failed: Amplify custom rules only accept HTTPS targets, and the backend was HTTP.
+  `web.sh` now takes a domain, gets a Let's Encrypt certificate (certbot in `/opt/certbot`, webroot check on port
+  80) and serves the app and `/api` on 443; port 80 redirects. A systemd timer renews it. `web_domain` defaults to
+  `<ip with dashes>.sslip.io`; `web_cidr` opens 80 and 443; new outputs `web_domain`, `web_url` (https).
+  `web-deploy.ps1` uploads `web.sh` with the build and runs that copy. Frontend: `backend_domain` replaces
+  `backend_origin_domain` + `backend_port`; the `/api` rule targets `https://<backend_domain>/api/<*>`.
+- Files: `backend/terraform/{web.sh,web-deploy.ps1,network.tf,variables.tf,outputs.tf,terraform.tfvars.example,
+  README.md}`, `frontend/terraform/{main.tf,variables.tf,terraform.tfvars(.example),README.md}`, `README.md`.
+  Context: `02-architecture.md`, `13-known-issues.md`. Backup: `backups/ImpactMesh-https-20261214/`.
+- `frontend/terraform/deploy.ps1` no longer runs `npm ci`: it failed (EPERM) while the dev server held a file in
+  `node_modules`. It only builds now, like `web-deploy.ps1`.
+- The workflow copies now sit in `backend/.github/backend.yml` and `frontend/.github/frontend.yml` (moved there by
+  hand; docs updated). GitHub still does not run them.
+
+## 2026-12-14 · Changed · Frontend on Amplify Hosting; workflows moved into backend/ and frontend/
+- `frontend/terraform` now creates an AWS Amplify Hosting app instead of S3 + CloudFront: AWS refused this account
+  its own CloudFront distributions, and Amplify runs CloudFront itself. HTTPS address, `/api/<*>` proxied to the
+  backend, app addresses served `index.html`. `deploy.ps1` builds, zips `dist` and publishes a manual deployment.
+  Applying it removes the unused S3 bucket, origin access control and CloudFront function created earlier.
+- Workflows moved (asked for): `.github/workflows/deploy-backend.yml` -> `backend/backend.yml`,
+  `deploy-frontend.yml` -> `frontend/frontend.yml`, content unchanged. GitHub no longer runs them, so pushes do not
+  deploy; new `backend/terraform/backend-deploy.ps1` does the backend update by hand.
+- Files: `frontend/terraform/{main.tf,variables.tf,outputs.tf,terraform.tfvars.example,deploy.ps1,README.md}`,
+  `backend/terraform/{backend-deploy.ps1,README.md}`, `README.md`, `frontend/README.md`. Context:
+  `02-architecture.md`, `13-known-issues.md`. Backup: `backups/ImpactMesh-amplify-20261214/`.
+
 ## 2026-12-13 · Changed · Docs match the live AWS setup; one-command website publish
 - AWS support refused CloudFront for this account for now, but the READMEs still described S3 + CloudFront as the
   live setup. They now say the site is served from the EC2 instance (nginx, port 80) and keep CloudFront as the

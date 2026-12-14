@@ -6,7 +6,7 @@ Five agents investigate a PostgreSQL database, REST APIs and an ETL pipeline tog
 across them, and propose fixes that run only after a person approves each one.
 
 > Proof of concept. The demo scenario uses a sample CRM database and two mock microservices.
-> See [context/13-known-issues.md](context/13-known-issues.md) before showing it to anyone.
+> See [docs/13-known-issues.md](docs/13-known-issues.md) before showing it to anyone.
 
 ## What the demo shows
 
@@ -50,12 +50,14 @@ with `qwen2.5:7b`. No Docker. Create the `impactmesh` login and database once:
 & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -h localhost -c "CREATE ROLE impactmesh LOGIN PASSWORD 'impactmesh'" -c "CREATE DATABASE impactmesh OWNER impactmesh"
 ```
 
-First time only, set up the backend and frontend (PowerShell, from the project root). Each part has its own
-README, `.env.example` and `.gitignore`: [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md).
-To run it on AWS: [backend/terraform](backend/terraform/README.md) (EC2 + RDS + S3 docs). The website is served
-from the same instance by nginx on port 80 (`backend/terraform/web-deploy.ps1`), because AWS has not yet allowed
-CloudFront on this account; [frontend/terraform](frontend/terraform/README.md) (S3 + CloudFront, HTTPS) is ready for
-when it does. Every push to `main` deploys the backend automatically (`.github/workflows/deploy-backend.yml`).
+One repo, two parts: `frontend/` (React app) and `backend/` (API, agents, mock APIs), each with its own README,
+`.env.example`, `.gitignore` and entry point; `infra/` holds the Terraform for each part and `docs/` the project
+notes. On AWS: [infra/backend](infra/backend/README.md) (EC2 + RDS + S3 docs, HTTPS website on the instance) first,
+then [infra/frontend](infra/frontend/README.md) (AWS Amplify Hosting: HTTPS, `/api` forwarded to the backend; AWS has
+not allowed this account its own CloudFront distributions). `.github/workflows/` has one pipeline per part: each
+runs only when its own folders change, tests on every push and deploys from `main`.
+
+First time only (PowerShell, from the repo root):
 
 ```powershell
 cd backend; Copy-Item .env.example .env           # then edit backend\.env: ADMIN_PASSWORD, DB passwords, keys
@@ -73,7 +75,7 @@ backend creates its own tables on start; **Connect → Reset demo scenario** loa
   root-cause text falls back to a template; everything else works.
 
 Then: **Connect → Reset demo scenario → Command Center → Run investigation → Report → Fix & Validate.**
-The full click-through is in [context/12-demo-script.md](context/12-demo-script.md). Other PostgreSQL databases can be added
+The full click-through is in [docs/12-demo-script.md](docs/12-demo-script.md). Other PostgreSQL databases can be added
 from **Connect → Data sources** and investigated read-only.
 
 ## Running the parts by hand
@@ -91,9 +93,9 @@ Three terminals (PowerShell); start the mock APIs in one with `Start-Process -No
 .\.venv\Scripts\python.exe -m uvicorn mock_services.inventory_api.main:app --host 127.0.0.1 --port 8103   # car-sales quotes
 
 # frontend (terminal 3), from frontend\ - first time: npm ci
-npm run dev    # http://localhost:5173; forwards /api to the backend set in frontend\.env
+npm run dev    # http://localhost:5173; forwards /api to the backend set in .env
 
-# tests, from backend\
+# tests: from backend\ (pytest) and frontend\ (npm test)
 .\.venv\Scripts\python.exe -m pytest
 ```
 
@@ -102,7 +104,7 @@ Set `EMBEDDING_BACKEND=onnx` in `backend/.env` to skip torch and sentence-transf
 ## Structure map
 
 ```
-ImpactMesh-AI/
+ImpactMesh/
 ├── frontend/                     React + Vite + TypeScript (own README, package.json, .env.example, .gitignore)
 │   └── src/
 │       ├── pages/                one thin file per route (12, including Login and Users)
@@ -113,34 +115,36 @@ ImpactMesh-AI/
 │       ├── hooks/                useAsync, useAuth, useInvestigation (SSE), useTheme
 │       ├── lib/                  api.ts (typed client + token), auth, pipelines and type files
 │       └── styles/               tokens.css (dark + light), components.css, login.css
-│   └── terraform/                AWS: private S3 + CloudFront (for later)
 ├── backend/                      FastAPI (own README, requirements, .env.example, .gitignore)
 │   ├── app/
 │   │   ├── main.py               entry point
-│   │   ├── api/routes/           HTTP layer only
+│   │   ├── api/routes/           HTTP layer only: no SQL, calls services and module functions
+│   │   ├── services/             use cases (run, approve, validate), assistant, API registry, data sources
+│   │   ├── repositories/         SQL for investigations and fixes
 │   │   ├── agents/               LangGraph graph + the five agents
+│   │   ├── auth/                 sign-in: passwords, sessions, roles (owns app.users, app.sessions)
+│   │   ├── pipeline/             built-in ETL jobs, drift guard, Data Quality pipelines (owns their tables)
+│   │   ├── monitoring/           scheduled checks and alerts (owns app.schedules, app.alerts)
 │   │   ├── mcp_tools/            PostgreSQL MCP server (read-only) and client
 │   │   ├── profiling/            deterministic SQL checks
-│   │   ├── rag/                  ChromaDB store
-│   │   ├── auth/                 sign-in: passwords, sessions, roles
-│   │   ├── pipeline/             built-in ETL jobs, drift guard, Data Quality pipelines
-│   │   ├── monitoring/           scheduled checks and alerts
+│   │   ├── rag/                  ChromaDB: knowledge base + project docs for the assistant
 │   │   ├── resolution/           fix templates and the executor
-│   │   ├── services/             use cases (run, approve, validate), assistant, API registry
-│   │   ├── repositories/         SQL for platform tables
 │   │   ├── schemas/              request bodies
 │   │   ├── demo/                 demo scenario resets
 │   │   └── core/                 config, db pool, sources, systems, events, llm client
 │   ├── mock_services/            payments-api, customers-api, inventory-api, shared chaos + request logging
-│   ├── knowledge/                docs indexed into RAG
+│   ├── knowledge/                runbooks and rules indexed into RAG
 │   ├── data/vendor/              the vendor files the built-in pipelines load
 │   ├── sql/                      platform schema, demo seed, carsales scripts
-│   ├── terraform/                AWS: EC2 + RDS PostgreSQL + S3 docs + SSM secrets
 │   └── tests/
-├── .github/workflows/            deploy-backend.yml, deploy-frontend.yml (test, then deploy to AWS on main)
-├── context/                      project notes: overview, architecture, agents, API, demo script, known issues
-├── .gitignore                    keeps secrets out everywhere; backend/ and frontend/ have their own
-└── CLAUDE.md                     rules for AI coding tools working in this repo
+├── infra/                        deployment (Terraform + scripts), one folder per part
+│   ├── backend/                  EC2 + RDS PostgreSQL + S3 docs + SSM secrets + HTTPS website (nginx, Let's Encrypt)
+│   └── frontend/                 AWS Amplify Hosting (HTTPS, /api to the backend)
+├── docs/                         project notes (context management): overview, architecture, decisions, ...
+├── .github/workflows/            backend.yml and frontend.yml: test, then deploy; each runs on its own folders
+├── CLAUDE.md                     rules for AI coding tools working in this repo
+├── .gitignore                    secrets and Terraform state; backend/ and frontend/ add their own
+└── README.md                     this file
 ```
 
 ## Tech stack
@@ -153,11 +157,11 @@ ImpactMesh-AI/
 | RAG | ChromaDB + sentence-transformers (all-MiniLM-L6-v2) |
 | LLM | Ollama (default, local) or OpenAI (optional key on the Settings page) |
 | Runtime | Local PostgreSQL 16+ (tested on 18), started by hand in three terminals; no Docker |
-| Cloud (optional) | Terraform: EC2 + RDS + S3, website via nginx on EC2 (S3 + CloudFront ready for later) |
+| Cloud (optional) | Terraform in `infra/`: EC2 + RDS + S3 (backend), AWS Amplify Hosting (frontend) |
 
 ## Docs
 
-Everything lives in [context/](context/README.md), one short file per topic:
+Everything lives in [docs/](docs/README.md), one short file per topic:
 overview, architecture and decisions, frontend-backend connection, tech stack, end-to-end flow, agents,
-API contract, reports, skills, change log, module plan, [demo script](context/12-demo-script.md) and
-[known issues](context/13-known-issues.md).
+API contract, reports, skills, change log, module plan, [demo script](docs/12-demo-script.md) and
+[known issues](docs/13-known-issues.md).

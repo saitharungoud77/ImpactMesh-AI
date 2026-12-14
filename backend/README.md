@@ -1,5 +1,8 @@
 # ImpactMesh AI · Backend
 
+Part of the ImpactMesh repo: the React app is in `../frontend`, Terraform in `../infra`, project notes in `../docs`.
+Project overview and structure map: `../README.md`.
+
 FastAPI service with the five agents (LangGraph), the read-only PostgreSQL MCP server, the Data Quality
 pipelines, sign-in, monitoring, and three mock APIs used by the demos.
 
@@ -15,7 +18,7 @@ Create the login and database once:
 & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -h localhost -c "CREATE ROLE impactmesh LOGIN PASSWORD 'impactmesh'" -c "CREATE DATABASE impactmesh OWNER impactmesh"
 ```
 
-## Set up (first time, from `backend\`)
+## Set up (first time, from this repo's folder)
 
 ```powershell
 Copy-Item .env.example .env        # then edit .env: ADMIN_USERNAME, ADMIN_PASSWORD, DATABASE_URL, keys
@@ -23,7 +26,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements-dev.txt
 ```
 
-## Settings (`backend/.env`)
+## Settings (`.env`)
 
 | Setting | What it is |
 |---|---|
@@ -36,10 +39,9 @@ py -3.12 -m venv .venv
 | `CORS_ORIGINS` | The frontend address |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `SESSION_HOURS` | First admin (created on start if missing) and sign-in length |
 
-`.env` is never committed; `.env.example` is the template. (A `.env` in the project root is still read as a
-fallback; `backend/.env` wins.)
+`.env` is never committed; `.env.example` is the template.
 
-## Run (from `backend\`)
+## Run (from this repo's folder)
 
 Set `$env:PYTHONUTF8="1"` and do not add `--reload` (on Windows it cannot start the MCP subprocess).
 
@@ -59,8 +61,17 @@ The backend creates its tables on start. "Port already in use" means that servic
 
 ```powershell
 ruff check .
-.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m pytest     # first run downloads a small embedding model for the RAG test
 ```
+
+## Working on this repo
+
+- **Small commits:** one change per commit with a message that says what changed, e.g. `Add competitor
+  research doc` or `Fix: assistant reads docs from the repo root`. Commit after each working step.
+- **Same commit, same change:** code, the matching `docs/` file and an entry at the top of
+  `docs/10-change-log.md` go in together (rule in `CLAUDE.md`).
+- **Bigger work:** a branch and a pull request, so the pipeline tests it before it reaches `main`.
+- Earlier history is in the archived `ImpactMesh-AI` repo.
 
 ## Admin account
 
@@ -104,9 +115,9 @@ backend/
 └── tests/
 ```
 
-More detail: `../context/` (architecture, agents, API contract, known issues).
+More detail: `../docs/` (architecture, agents, API contract, known issues).
 
 ## On AWS
 
-Terraform in `terraform/`: EC2 for the API and mock APIs, RDS PostgreSQL, an S3 bucket for the
-knowledge documents, secrets in SSM. See `terraform/README.md`.
+Terraform in `../infra/backend`: EC2 for the API and mock APIs, RDS PostgreSQL, an S3 bucket for the
+knowledge documents, secrets in SSM, HTTPS website. See `../infra/backend/README.md`.

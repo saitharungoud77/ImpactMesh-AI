@@ -1,17 +1,16 @@
-# Backend: test on every change under backend/, then update the EC2 instance (main branch only).
-# Needs the backend Terraform applied first. Repository secrets (Settings > Secrets and variables > Actions):
-#   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY  - a deploy user (permissions: backend/terraform/README.md)
-#   BACKEND_INSTANCE_ID                        - terraform output instance_id
-#   DOCS_BUCKET                                - terraform output docs_bucket
+# Backend: test on every change under backend/ (and its infra and docs), then update the EC2 instance (main only).
+# Needs the backend Terraform applied once, with its state in S3. Only two repository secrets
+# (Settings > Secrets and variables > Actions): AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY. The instance id and the
+# docs bucket are read from the backend Terraform state, so they never need to be typed in.
 # Repository variable AWS_REGION (optional, default ap-south-1).
 name: Deploy backend
 
 on:
   push:
     branches: [main]
-    paths: ["backend/**", "context/**", ".github/workflows/deploy-backend.yml"]
+    paths: ["backend/**", "infra/backend/**", "docs/**", ".github/workflows/backend.yml"]
   pull_request:
-    paths: ["backend/**"]
+    paths: ["backend/**", "infra/backend/**"]
   workflow_dispatch:
 
 concurrency:
@@ -55,20 +54,14 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - name: Check the deploy secrets are set
+      - name: Check the AWS keys are set
         id: ready
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          BACKEND_INSTANCE_ID: ${{ secrets.BACKEND_INSTANCE_ID }}
-          DOCS_BUCKET: ${{ secrets.DOCS_BUCKET }}
         run: |
-          missing=""
-          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY BACKEND_INSTANCE_ID DOCS_BUCKET; do
-            [ -n "${!name}" ] || missing="$missing $name"
-          done
-          if [ -n "$missing" ]; then
-            echo "::notice::Deploy skipped: add these repository secrets first:$missing (see the terraform README)."
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ]; then
+            echo "::notice::Deploy skipped: add the repository secrets AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY first."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
@@ -81,23 +74,39 @@ jobs:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          terraform_wrapper: false
+      - name: Find the Terraform state bucket (impactmesh-tfstate-<account id>)
+        if: steps.ready.outputs.ok == 'true'
+        run: echo "STATE_BUCKET=impactmesh-tfstate-$(aws sts get-caller-identity --query Account --output text)" >> "$GITHUB_ENV"
+      - name: Read the instance id and docs bucket from the backend Terraform state
+        if: steps.ready.outputs.ok == 'true'
+        working-directory: infra/backend
+        run: |
+          terraform init -input=false -backend-config="bucket=$STATE_BUCKET" \
+            -backend-config="key=backend/terraform.tfstate" -backend-config="region=$AWS_REGION" > /dev/null
+          id=$(terraform output -raw instance_id) || { echo "::error::No backend Terraform state in S3 yet: run the one-time 'terraform init -migrate-state' in infra/backend (see its README)."; exit 1; }
+          echo "INSTANCE_ID=$id" >> "$GITHUB_ENV"
+          echo "DOCS_BUCKET=$(terraform output -raw docs_bucket)" >> "$GITHUB_ENV"
 
       - name: Upload knowledge documents to S3
         if: steps.ready.outputs.ok == 'true'
         run: |
-          aws s3 sync backend/knowledge "s3://${{ secrets.DOCS_BUCKET }}/knowledge/" --delete
-          aws s3 sync context "s3://${{ secrets.DOCS_BUCKET }}/context/" --delete --exclude "*" --include "*.md"
+          aws s3 sync backend/knowledge "s3://$DOCS_BUCKET/knowledge/" --delete
+          aws s3 sync docs "s3://$DOCS_BUCKET/context/" --delete --exclude "*" --include "*.md"
 
       - name: Update the instance (git pull, packages, docs, restart)
         if: steps.ready.outputs.ok == 'true'
         env:
-          INSTANCE_ID: ${{ secrets.BACKEND_INSTANCE_ID }}
-          DOCS_BUCKET: ${{ secrets.DOCS_BUCKET }}
           SHA: ${{ github.sha }}
         run: |
           # SSM runs commands as root with no HOME set, so set it and pass safe.directory per command.
+          # set-url: the instance always pulls from this repo, even if it was first cloned from another one.
           GIT="git -c safe.directory=/opt/impactmesh"
-          CMD="export HOME=/root && cd /opt/impactmesh && $GIT fetch --depth 1 origin $SHA && $GIT reset --hard $SHA && bash backend/terraform/update.sh $DOCS_BUCKET $AWS_REGION"
+          REPO="${{ github.server_url }}/${{ github.repository }}.git"
+          CMD="export HOME=/root && cd /opt/impactmesh && $GIT remote set-url origin $REPO && $GIT fetch --depth 1 origin $SHA && $GIT reset --hard $SHA && bash infra/backend/update.sh $DOCS_BUCKET $AWS_REGION"
           COMMAND_ID=$(aws ssm send-command \
             --instance-ids "$INSTANCE_ID" \
             --document-name AWS-RunShellScript \

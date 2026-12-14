@@ -1,4 +1,4 @@
-# Context
+# Docs (context management)
 
 Short, factual notes about ImpactMesh AI for people and AI tools that need to understand the project before
 changing it. Each file covers one topic. Read them in order the first time; later, open only the one you need.
@@ -18,6 +18,8 @@ changing it. Each file covers one topic. Read them in order the first time; late
 | [11-module-plan.md](11-module-plan.md) | The modules in build order and the interfaces fixed up front |
 | [12-demo-script.md](12-demo-script.md) | Click-by-click demos: CRM story, car sales, Prevent, Data Quality |
 | [13-known-issues.md](13-known-issues.md) | Gaps and limits, listed before anyone finds them in a demo |
+| [14-competitors.md](14-competitors.md) | Similar tools, what they cover, and how ImpactMesh differs |
+| [15-decisions.md](15-decisions.md) | The big design choices: what was decided, why, and what else was considered |
 
 Rules for keeping it useful:
 

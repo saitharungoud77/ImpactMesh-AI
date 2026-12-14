@@ -73,6 +73,10 @@ A source with no entry is checked by the Database agent only.
 alerts · `mcp_tools` MCP server/client · `rag` ChromaDB · `core` config, db, sources, systems, llm, events ·
 `repositories` persistence · `demo` scenario resets.
 
+**Rule:** routes never run SQL. They call `services`, `repositories` (investigations and fixes) or the
+module that owns the table: `auth` (users, sessions), `pipeline` (runs, uploads, config), `monitoring`
+(schedules, alerts), `services/registry` (APIs). Only these modules talk to `core/db`.
+
 ## Decisions
 
 - **Data sources chosen in the app.** `core/sources.py` keeps the list (source 0 = demo database from `backend/.env`,
@@ -97,12 +101,25 @@ alerts · `mcp_tools` MCP server/client · `rag` ChromaDB · `core` config, db, 
 - **Sign-in with three roles.** `auth/guard.authorize` runs on every `/api` router: GET is open to any signed-in
   user, writes need reviewer, sources/settings/users need admin. No extra package: scrypt from the standard
   library and random session tokens (hash stored in `app.sessions`). First admin comes from `backend/.env`.
-- **AWS deployment (Terraform, one folder per part).** `backend/terraform`: EC2 (API + mock APIs as systemd
-  services, port 8000 only from CloudFront), RDS PostgreSQL (private, encrypted), S3 for knowledge and context
-  documents (synced to the instance at boot), secrets in SSM. `frontend/terraform`: private S3 + CloudFront, with
-  `/api/*` forwarded to the backend so the app is one HTTPS address. CloudFront to EC2 is HTTP (POC).
-- **Website from EC2 until CloudFront is allowed.** AWS refused CloudFront on this new account, so nginx on the
-  instance serves `frontend/dist` on port 80 (open only for `web_cidr`) and forwards `/api/` to 127.0.0.1:8000:
-  same origin, no CORS. Published with `backend/terraform/web-deploy.ps1`. Plain HTTP for now.
+- **AWS deployment (Terraform in `infra/`, one folder per part).** `infra/backend`: EC2 (API + mock APIs as
+  systemd services), RDS PostgreSQL (private, encrypted), S3 for the knowledge documents and `docs/` (synced to
+  the instance at boot), secrets in SSM. `infra/frontend`: Amplify Hosting (below).
+- **Frontend on Amplify Hosting.** AWS refused this new account its own CloudFront distributions, so
+  `infra/frontend` uses Amplify Hosting (CloudFront run by Amplify): HTTPS, `/api/<*>` proxied to the backend
+  (same origin, no CORS), published by `deploy.ps1` as a zip (no Git connection). Amplify only proxies to HTTPS,
+  so nginx on the instance serves the app and `/api` over HTTPS with a Let's Encrypt certificate for `web_domain`
+  (default `<ip>.sslip.io`), renewed by a systemd timer (`web.sh`, published by `web-deploy.ps1`).
+- **Deploys.** `.github/workflows/frontend.yml` (changes under `frontend/`, `infra/frontend/`): lint, test, build,
+  `terraform apply` with state in S3 (app created once, then reused), publish to Amplify.
+  `.github/workflows/backend.yml` (changes under `backend/`, `infra/backend/`, `docs/`): ruff, pytest, upload docs,
+  then the instance pulls the commit and runs `infra/backend/update.sh` through SSM.
+- **Only the AWS keys in GitHub.** Both Terraform states live in `impactmesh-tfstate-<account id>` (`backend/` and
+  `frontend/` keys). The pipelines derive the bucket from the account id, the backend pipeline reads
+  `instance_id` and `docs_bucket` from the backend state, and the frontend Terraform reads the backend's
+  `web_domain` through `terraform_remote_state`.
+
+- **One repo, review layout.** `frontend/`, `backend/`, `infra/`, `docs/` in one repo (the project review's
+  shape). Each part has its own entry point, `.env`, README and pipeline. The instance clones the repo into
+  `/opt/impactmesh` and runs `backend/`. Why one repo, not two: see `15-decisions.md`.
 
 Record new decisions here, not in chat history.

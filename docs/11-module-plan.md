@@ -16,8 +16,8 @@ New modules are appended here and logged in `10-change-log.md`.
 | 9 | ~~Alembic migrations~~ (removed; schema changes are SQL fixes) | none | none |
 | 10 | Frontend shell + tokens + theme | `frontend/src/components/layout`, `styles` | top nav, dark/light |
 | 11 | Pages in journey order | `frontend/src/pages`, `components/features/*` | full demo clickable |
-| 12 | Documentation | `README.md`, `context/` | README explains setup; context explains the project |
-| 13 | Assistant (chat button on every signed-in page) | `services/assistant.py`, `services/assistant_context.py`, `routes/assistant.py`, `assistant/AssistantPanel.tsx`, `layout/AssistantLauncher.tsx` | answers from README, `context/` and `knowledge/`; read-only |
+| 12 | Documentation | `README.md`, `docs/` | README explains setup and structure; docs explain the project |
+| 13 | Assistant (chat button on every signed-in page) | `services/assistant.py`, `services/assistant_context.py`, `routes/assistant.py`, `assistant/AssistantPanel.tsx`, `layout/AssistantLauncher.tsx` | answers from README, `docs/` and `knowledge/` via ChromaDB; read-only |
 | 14 | Car-sales pipeline + API | `pipeline/jobs.py`, `pipeline/stock_etl.py`, `core/systems.py`, `mock_services/inventory_api`, `demo/carsales.py` | all three agents and the chain work on carsales |
 | 15 | Monitoring: drift guard, scheduled checks, alerts | `pipeline/guard.py`, `monitoring/`, `routes/monitoring.py`, `pages/MonitoringPage.tsx`, `layout/AlertsBell.tsx` | drifted file paused before load; health drop raises an alert |
 | 16 | Data Quality page: pipelines made in the app, file check, approved loads, inbox | `pipeline/{filecheck,defs,tablemeta,loader,inbox}.py`, `routes/custom_pipelines.py`, `pages/PipelinesPage.tsx`, `components/features/pipelines/` | bad file shows a quality report; nothing loads until approved; held rows listed |

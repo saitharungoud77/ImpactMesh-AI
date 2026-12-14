@@ -29,15 +29,16 @@ resource "aws_security_group" "backend" {
     prefix_list_ids = [data.aws_ec2_managed_prefix_list.cloudfront.id]
   }
 
-  # Website on port 80, served by nginx on this instance while CloudFront is unavailable (web.sh).
+  # Website served by nginx on this instance (web.sh): HTTPS on 443; port 80 only redirects and answers
+  # Let's Encrypt's certificate checks.
   dynamic "ingress" {
-    for_each = var.web_cidr == null ? [] : [var.web_cidr]
+    for_each = var.web_cidr == null ? [] : [80, 443]
     content {
-      description = "Website (nginx) from the allowed range"
-      from_port   = 80
-      to_port     = 80
+      description = "Website (nginx) port ${ingress.value} from the allowed range"
+      from_port   = ingress.value
+      to_port     = ingress.value
       protocol    = "tcp"
-      cidr_blocks = [ingress.value]
+      cidr_blocks = [var.web_cidr]
     }
   }
 

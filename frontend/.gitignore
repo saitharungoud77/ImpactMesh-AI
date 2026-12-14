@@ -21,10 +21,3 @@ pnpm-debug.log*
 .DS_Store
 *.suo
 *.sw?
-
-# Terraform: providers, state (holds secrets) and your own variable values
-terraform/.terraform/
-terraform/*.tfstate
-terraform/*.tfstate.*
-terraform/terraform.tfvars
-terraform/crash.log

@@ -41,7 +41,13 @@ variable "ssh_cidr" {
 }
 
 variable "web_cidr" {
-  description = "Who may open the website on port 80 when the instance serves it (web.sh): your IP as x.x.x.x/32, or 0.0.0.0/0 for anyone. null = closed."
+  description = "Who may open the website (ports 80 and 443, web.sh): 0.0.0.0/0 for anyone (needed for the certificate), or your IP as x.x.x.x/32. null = closed."
+  type        = string
+  default     = null
+}
+
+variable "web_domain" {
+  description = "Domain for the HTTPS website (its DNS must point at the Elastic IP). null = <ip with dashes>.sslip.io, a free name that always points at that IP."
   type        = string
   default     = null
 }

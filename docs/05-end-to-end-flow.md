@@ -43,8 +43,8 @@
 ## D. Assistant (chat button)
 
 Any signed-in page -> round chat button (bottom right) -> `POST /api/assistant/chat` with the page name and, on
-Live Investigation / Report / Fix & Validate, the investigation id. The answer is grounded in README, `context/`,
-`backend/knowledge/` and live context from `services/assistant_context.py`: that investigation's problems, root
+Live Investigation / Report / Fix & Validate, the investigation id. The answer is grounded in the README, `docs/` and
+`backend/knowledge/` (the closest sections, retrieved from ChromaDB) and live context from `services/assistant_context.py`: that investigation's problems, root
 cause, fixes with status and approver, and re-scan result (else the latest investigation). Read-only: it never
 runs anything.
 

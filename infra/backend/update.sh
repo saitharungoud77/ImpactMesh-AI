@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs ON the backend instance (sent by .github/workflows/deploy-backend.yml after `git reset` to the new commit).
+# Runs ON the backend instance (sent by .github/workflows/backend.yml or infra/backend/backend-deploy.ps1 after `git reset`).
 # Usage: update.sh <docs-bucket> <region>
 set -euxo pipefail
 DOCS_BUCKET="$1"

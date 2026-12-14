@@ -27,8 +27,8 @@ resource "aws_s3_bucket_versioning" "docs" {
 }
 
 locals {
-  knowledge_dir = "${path.module}/../knowledge"
-  context_dir   = "${path.module}/../../context"
+  knowledge_dir = "${path.module}/../../backend/knowledge"
+  context_dir   = "${path.module}/../../docs"
 }
 
 resource "aws_s3_object" "knowledge" {

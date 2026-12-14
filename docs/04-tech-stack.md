@@ -12,7 +12,7 @@ Versions are the ones installed on the development machine (Windows).
 | Ollama + qwen2.5:7b | Local LLM for narratives (optional) | 0.40.21 |
 | OpenAI API (gpt-4o-mini) | Optional LLM; used by the assistant when a key is set | key in `backend/.env` |
 | Git | Version control | 2.52.0 |
-| Terraform + AWS CLI | AWS deployment (`backend/terraform`, `frontend/terraform`) | 1.6+ / 2.x |
+| Terraform + AWS CLI | AWS deployment (`infra/backend`, `infra/frontend`) | 1.6+ / 2.x |
 
 ## Backend (Python packages)
 
@@ -45,6 +45,7 @@ Versions are the ones installed on the development machine (Windows).
 | three.js | 3D hero on the Discover page | 0.187.0 |
 | @react-three/fiber / drei | React bindings and helpers for the 3D hero | 9.8.2 / 10.7.9 |
 | oxlint | Linting (`npm run lint`) | 1.96.0 |
+| vitest | Frontend unit tests (`npm test`) | installed with `npm install -D vitest` |
 
 The start-up splash uses CSS animations only.
 

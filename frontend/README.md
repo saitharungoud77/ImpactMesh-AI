@@ -1,5 +1,8 @@
 # ImpactMesh AI · Frontend
 
+Part of the ImpactMesh repo: the API is in `../backend`, Terraform in `../infra`, project notes in `../docs`.
+Project overview and structure map: `../README.md`.
+
 React 19 + TypeScript + Vite + Tailwind. Discover is public; every other page needs sign-in. All data comes from
 the backend through `/api`, which the Vite dev server forwards to the backend.
 
@@ -8,14 +11,14 @@ the backend through `/api`, which the Vite dev server forwards to the backend.
 - Node 20+
 - The backend running (see `../backend/README.md`)
 
-## Set up (first time, from `frontend\`)
+## Set up (first time, from this repo's folder)
 
 ```powershell
 npm ci
 Copy-Item .env.example .env   # only if .env is missing
 ```
 
-## Settings (`frontend/.env`)
+## Settings (`.env`)
 
 | Setting | What it is |
 |---|---|
@@ -24,7 +27,7 @@ Copy-Item .env.example .env   # only if .env is missing
 No secrets belong here: anything starting with `VITE_` can end up in the browser. `.env` is not committed;
 `.env.example` is the template.
 
-## Run (from `frontend\`)
+## Run (from this repo's folder)
 
 ```powershell
 npm run dev        # http://localhost:5173
@@ -34,13 +37,23 @@ npm run dev        # http://localhost:5173
 
 ```powershell
 npm run lint       # oxlint
+npm test           # unit tests (vitest)
 npm run build      # type-check + production build into dist/
 ```
+
+## Working on this repo
+
+- **Small commits:** one change per commit with a message that says what changed, e.g. `Add competitor
+  research doc` or `Fix: assistant reads docs from the repo root`. Commit after each working step.
+- **Same commit, same change:** code, the matching `docs/` file and an entry at the top of
+  `docs/10-change-log.md` go in together (rule in `CLAUDE.md`).
+- **Bigger work:** a branch and a pull request, so the pipeline tests it before it reaches `main`.
+- Earlier history is in the archived `ImpactMesh-AI` repo.
 
 ## Layout
 
 ```
-frontend/src/
+src/
 ├── pages/                 one file per route: Discover, Login, Connect, Data Quality (/pipelines),
 │                          Command Center, Live Investigation, Report, Fix & Validate, Monitoring,
 │                          History, Settings, Users
@@ -55,6 +68,6 @@ frontend/src/
 
 ## On AWS
 
-Now: the backend instance serves the built app with nginx on port 80 (`backend/terraform/web-deploy.ps1`, see
-`backend/terraform/README.md`). Later: `terraform/` here, a private S3 bucket and CloudFront (HTTPS, `/api/*`
-forwarded to the backend), once AWS allows CloudFront on the account. See `terraform/README.md`.
+Terraform in `../infra/frontend`: AWS Amplify Hosting (HTTPS, `/api/*` forwarded to the backend). Pushes to `main`
+that change `frontend/` deploy it through `.github/workflows/frontend.yml` (or `../infra/frontend/deploy.ps1` by hand).
+See `../infra/frontend/README.md`.
