@@ -4,10 +4,9 @@ import { api } from '../../../lib/api'
 import { GlassCard } from '../../shared/GlassCard'
 import { AgentScope } from './AgentScope'
 import { SuggestedCommands } from './SuggestedCommands'
-import { SUGGESTIONS } from './suggestions'
 
 export function PromptComposer() {
-  const [prompt, setPrompt] = useState(SUGGESTIONS[0])
+  const [prompt, setPrompt] = useState('')  // starts empty; a suggestion below fills it in one click
   const [scope, setScope] = useState<string[]>(['database', 'api', 'pipeline'])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -44,6 +43,7 @@ export function PromptComposer() {
       <label className="flex flex-col gap-2">
         <span className="text-base font-semibold text-text">Investigation prompt</span>
         <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={5}
+          placeholder="Describe the problem in plain words, e.g. Car price quotes are failing at the dealerships…"
           className="field min-h-[140px] resize-y py-3 text-base leading-relaxed" />
       </label>
       <AgentScope scope={scope} onChange={setScope} sourceName={source} available={agents} />

@@ -3,6 +3,12 @@
 Every code change adds an entry **at the top**: date, type (Added / Changed / Fixed / Removed), what and why,
 files touched, context files updated. Deletions and bug fixes are logged too. (Rule: `CLAUDE.md`.)
 
+## 2026-12-14 · Changed · Command Center prompt starts empty
+- The investigation prompt was pre-filled with the first suggestion. It now starts empty with a placeholder hint;
+  the suggested commands below still fill it in one click, and Run stays disabled until something is typed.
+- File: `frontend/src/components/features/command/PromptComposer.tsx`. Context: none.
+  Backup: `backups/ImpactMesh-empty-prompt-20261214/`.
+
 ## 2026-12-14 · Fixed · Pipeline and Terraform review before push
 - Security: the API port 8000 was still open to CloudFront's addresses (left from the CloudFront plan) while
   uvicorn listens on all interfaces, so a second, plain-HTTP path to the API existed. Removed that rule and the
