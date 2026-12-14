@@ -39,10 +39,21 @@ What a person needs to know to work on ImpactMesh, by role. "Must" is needed fro
 | framer-motion, CSS keyframes, SVG | Nice | animations, sparkline, Discover page |
 | Vite and oxlint | Nice | build, proxy, lint |
 
+## To deploy and run it on AWS
+
+| Skill | Level | Where |
+|---|---|---|
+| Terraform (plan/apply, state in S3, outputs, `terraform_remote_state`) | Must | `infra/backend`, `infra/frontend` |
+| AWS basics: IAM keys, EC2 + SSM, RDS, S3, Amplify | Must | `infra/*/README.md` |
+| GitHub Actions (jobs, `needs`, path filters, secrets) | Must | `.github/workflows/deploy.yml` |
+| Linux basics: systemd, nginx, certbot | Nice | `infra/backend/{update.sh,web.sh}` |
+
 ## To make it production-ready (next steps)
 
-Security (read-only DB roles, secret encryption, PII masking, auth and roles), observability, deployment
-(containers or a cloud VM, managed PostgreSQL), and CI for tests and lint. See `13-known-issues.md`.
+A real domain, a load balancer with an ACM certificate, read-only database roles per client, PII masking in
+samples, log import from a real API gateway, observability, and backend infrastructure applied by the pipeline.
+Already done: sign-in with roles, AWS deployment with Terraform, CI that tests and deploys. See
+`13-known-issues.md`.
 
 ## AI-assisted development used here
 

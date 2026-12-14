@@ -28,7 +28,7 @@ Where things go (one job per folder; the full map is in README.md):
 | `backend/tests/`, `frontend/src/**/*.test.ts` | Tests, next to what they test (frontend) or in `tests/` (backend) |
 | `infra/backend/`, `infra/frontend/` | Terraform and deploy scripts for that part only; no application code |
 | `docs/` | Project notes (context management); decisions in `15-decisions.md` |
-| `.github/workflows/` | One pipeline per part; each runs only when its own folders change |
+| `.github/workflows/deploy.yml` | The one pipeline: a job per part (test, then deploy); a part runs only when its folders change |
 
 - `frontend/` and `backend/` never import from each other. They talk only through `/api`.
 - Backend layering: `api/routes` → `services` → (`agents`, `resolution`, `repositories`, `pipeline`, `rag`) → `core`.
@@ -39,7 +39,11 @@ Where things go (one job per folder; the full map is in README.md):
 - Frontend: reusable UI goes in `components/shared`, page-specific UI in `components/features/<page>`. Colours come
   from `styles/tokens.css`; never hard-code a theme colour in a component.
 - Files stay under ~150 lines with one responsibility. Split before a file grows past that.
-- Secrets live only in `backend/.env`, `frontend/.env`, `infra/*/terraform.tfvars` (all git-ignored) and AWS SSM.
+- Secrets live only in the repo-root `.env`, `infra/*/terraform.tfvars` (both git-ignored) and AWS SSM. Every
+  setting is listed in `.env.example`; add new ones there.
+- One of each at the repo root: `README.md` (both parts), `.env.example` (every setting) and `.gitignore`
+  (everything). Do not add these inside `frontend/` or `backend/` (`infra/*/README.md` and `docs/` hold the
+  deeper detail).
   Never put a key or password in code, docs or a commit.
 - If a change does not fit these rules, stop, update this file and `docs/02-architecture.md` first, then code.
 - Review every AI-generated change against these rules before accepting it.
@@ -50,7 +54,7 @@ Where things go (one job per folder; the full map is in README.md):
 2. Implement in small commits, one module per commit, each with a message that says what changed.
 3. Check: `cd backend && ruff check . && pytest`, `cd frontend && npm run lint && npm test && npm run build`.
 4. Run the demo flow in `docs/12-demo-script.md` end to end before a demo.
-5. Update `docs/` in the same change (see below). A change is not done until its context is updated.
+5. Update `docs/` in the same change (see below). A change is not done until `docs/` is updated.
 
 ## Docs folder (context management: keep it current on every change)
 
@@ -58,8 +62,8 @@ Where things go (one job per folder; the full map is in README.md):
 rename, refactor, new or removed dependency, API change):
 
 1. Add an entry at the top of `docs/10-change-log.md`: date, type (Added / Changed / Fixed / Removed),
-   what changed and why, files touched, and which context files were updated.
-2. Update every context file the change affects, for example:
+   what changed and why, files touched, and which `docs/` files were updated.
+2. Update every `docs/` file the change affects, for example:
    - new or changed endpoint -> `07-api-contract.md`
    - agent, check or fix logic -> `06-agents.md`
    - report, finding, fix or health-score shape -> `08-reports.md`
@@ -67,4 +71,4 @@ rename, refactor, new or removed dependency, API change):
    - new process, port, table or folder -> `02-architecture.md`
    - frontend/backend wiring (proxy, hooks, polling, SSE) -> `03-frontend-backend-connection.md`
    - package added, removed or upgraded -> `04-tech-stack.md`
-3. When something is deleted, remove it from the context files too; never leave a description of code that is gone.
+3. When something is deleted, remove it from `docs/` too; never leave a description of code that is gone.

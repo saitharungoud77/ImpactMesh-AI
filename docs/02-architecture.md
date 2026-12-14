@@ -44,12 +44,11 @@ the same workflow on a timer.
 | `impactmesh` DB, schema `staging` | Raw vendor rows, review queue (`dq_review`) |
 | `impactmesh` DB, schema `app` | ImpactMesh's own records: investigations, fixes, events, etl_runs, api_request_log, services, data_sources, pipeline_config, schema_baselines, drift_events, schedules, health_history, alerts, custom_pipelines, pipeline_uploads, pipeline_review, users, sessions |
 | `carsales` DB, schema `public` | Car-sales data + `vehicle_stock` (loaded by `etl_vehicle_stock`) |
-| `backend/.chroma` | ChromaDB vectors of `backend/knowledge/*.md` and saved incidents |
+| `backend/.chroma` | ChromaDB vectors of `backend/knowledge/*.md`, saved incidents, and the project docs (`README.md`, `docs/`) the assistant answers from; rebuilt at start |
 | `backend/data/vendor` | Vendor CSV files the ETL jobs read |
 | `backend/data/uploads` | Files checked on the Data Quality page (kept until loaded or rejected; not committed) |
 | `backend/data/inbox/<pipeline>` | Drop folder for pipelines with "watch inbox"; checked files move to `processed/` |
-| `backend/.env` | Backend settings and secrets (never committed; template `backend/.env.example`) |
-| `frontend/.env` | Dev-server setting `VITE_PROXY_TARGET` (template `frontend/.env.example`) |
+| `.env` (repo root) | Settings for both parts: backend settings and secrets, and the dev-server `VITE_PROXY_TARGET` (never committed; template `.env.example`). `backend/.env` / `frontend/.env` from older setups are still read; the AWS server writes `backend/.env` from SSM |
 
 ## Systems: which pipeline and API belong to which database
 
@@ -79,7 +78,7 @@ module that owns the table: `auth` (users, sessions), `pipeline` (runs, uploads,
 
 ## Decisions
 
-- **Data sources chosen in the app.** `core/sources.py` keeps the list (source 0 = demo database from `backend/.env`,
+- **Data sources chosen in the app.** `core/sources.py` keeps the list (source 0 = demo database from `.env`,
   others in `app.data_sources`). The MCP client starts the server with the chosen source's DSN and one schema,
   so no `.env` edit or restart is needed. SQL fixes on added sources are suggestions only.
 - **Systems per source.** `core/systems.py` links a source to its pipelines and APIs, so all three agents and the
@@ -100,7 +99,7 @@ module that owns the table: `auth` (users, sessions), `pipeline` (runs, uploads,
   pipeline when linked; the planner drops the others and says why.
 - **Sign-in with three roles.** `auth/guard.authorize` runs on every `/api` router: GET is open to any signed-in
   user, writes need reviewer, sources/settings/users need admin. No extra package: scrypt from the standard
-  library and random session tokens (hash stored in `app.sessions`). First admin comes from `backend/.env`.
+  library and random session tokens (hash stored in `app.sessions`). First admin comes from `.env`.
 - **AWS deployment (Terraform in `infra/`, one folder per part).** `infra/backend`: EC2 (API + mock APIs as
   systemd services), RDS PostgreSQL (private, encrypted), S3 for the knowledge documents and `docs/` (synced to
   the instance at boot), secrets in SSM. `infra/frontend`: Amplify Hosting (below).
@@ -109,10 +108,13 @@ module that owns the table: `auth` (users, sessions), `pipeline` (runs, uploads,
   (same origin, no CORS), published by `deploy.ps1` as a zip (no Git connection). Amplify only proxies to HTTPS,
   so nginx on the instance serves the app and `/api` over HTTPS with a Let's Encrypt certificate for `web_domain`
   (default `<ip>.sslip.io`), renewed by a systemd timer (`web.sh`, published by `web-deploy.ps1`).
-- **Deploys.** `.github/workflows/frontend.yml` (changes under `frontend/`, `infra/frontend/`): lint, test, build,
-  `terraform apply` with state in S3 (app created once, then reused), publish to Amplify.
-  `.github/workflows/backend.yml` (changes under `backend/`, `infra/backend/`, `docs/`): ruff, pytest, upload docs,
-  then the instance pulls the commit and runs `infra/backend/update.sh` through SSM.
+- **Deploys: one pipeline, `.github/workflows/deploy.yml`.** A `changes` job (dorny/paths-filter) decides which
+  part a push touched; that part's jobs run. Tests and builds run in parallel; when both parts changed the backend
+  deploys first and the frontend publish waits for it (Amplify forwards `/api` to the backend's HTTPS website). Frontend (`frontend/`,
+  `infra/frontend/`): lint, test, build, `terraform apply` with state in S3 (app created once, then reused), publish
+  to Amplify, and refresh the copy of the site that nginx on the instance serves. Backend (`backend/`, `infra/backend/`, `docs/`): ruff, pytest, upload docs, then the instance pulls the
+  commit and runs `infra/backend/update.sh`, then `infra/backend/web.sh` (nginx + Let's Encrypt for `web_domain`;
+  the certificate is reused, so HTTPS also comes back by itself after a rebuild). Run by hand runs both.
 - **Only the AWS keys in GitHub.** Both Terraform states live in `impactmesh-tfstate-<account id>` (`backend/` and
   `frontend/` keys). The pipelines derive the bucket from the account id, the backend pipeline reads
   `instance_id` and `docs_bucket` from the backend state, and the frontend Terraform reads the backend's

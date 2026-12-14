@@ -3,6 +3,59 @@
 Every code change adds an entry **at the top**: date, type (Added / Changed / Fixed / Removed), what and why,
 files touched, context files updated. Deletions and bug fixes are logged too. (Rule: `CLAUDE.md`.)
 
+## 2026-12-14 · Fixed · Pipeline and Terraform review before push
+- Security: the API port 8000 was still open to CloudFront's addresses (left from the CloudFront plan) while
+  uvicorn listens on all interfaces, so a second, plain-HTTP path to the API existed. Removed that rule and the
+  unused prefix-list lookup (`infra/backend/network.tf`); nginx on 80/443 forwards to the API on the instance.
+  The group's description is unchanged on purpose (changing it would make AWS recreate the group).
+- Stale site: the copy of the frontend that nginx serves at `https://<web_domain>` was only updated by hand
+  (`web-deploy.ps1`). The frontend deploy job now uploads the build to `site/dist/` in the docs bucket and syncs it
+  on the instance through SSM.
+- Test: `test_project_docs_stay_out_of_root_cause_and_knowledge_search` no longer depends on how ChromaDB answers a
+  filter that matches nothing; it checks that results never include project docs.
+- Docs: `infra/backend/README.md` (security groups, HTTPS path), `outputs.tf` and `ec2.tf` comments,
+  `02-architecture.md`. Backup: `backups/ImpactMesh-review-pipeline-20261214/`.
+
+## 2026-12-14 · Changed · README explains the whole app; docs brought up to date
+- `README.md`: new "How ImpactMesh works" (problem, architecture diagram, one investigation step by step, the five
+  agents, fixes and safety, health score, pages), live addresses, and a contents line.
+- Docs that were out of date: `01-project-overview.md` (cloud and sign-in are in scope now), `02-architecture.md`
+  (ChromaDB also holds the project docs), `03-frontend-backend-connection.md` (the request path on AWS),
+  `09-skills.md` (Terraform, AWS, GitHub Actions; updated next steps), `13-known-issues.md` (HTTPS path via
+  Amplify and nginx; backend infrastructure applied from a PC). Backup: `backups/ImpactMesh-readme-detail-20261214/`.
+
+## 2026-12-14 · Changed · One README, one .env and one .gitignore for the whole repo
+- The last uses of the old name `context`: the notes copy in the S3 docs bucket moves from `context/` to `docs/`
+  (`infra/backend/docs.tf`: resource `aws_s3_object.notes`, key `docs/...`; pipeline and `backend-deploy.ps1`
+  sync to `docs/`). `terraform apply` in `infra/backend` replaces those S3 copies (nothing else changes).
+- One `.gitignore` at the root for everything (secrets, Python and Node packages and builds, ChromaDB store,
+  Data Quality uploads, database dumps, Terraform state/providers/plans, logs, editor files);
+  `backend/.gitignore` and `frontend/.gitignore` removed. Checked: nothing new became tracked or untracked.
+- `README.md` now covers everything: demo, structure map, set up, settings, run, sign-in, car-sales, checks,
+  deploy, working rules. `backend/README.md` and `frontend/README.md` removed (content merged).
+- One `.env.example` at the repo root with every backend and frontend setting; `backend/.env.example` and
+  `frontend/.env.example` removed. The local `backend/.env` and `frontend/.env` were combined into the root `.env`
+  (moved, not printed). `core/config.py` reads the root `.env`, then `backend/.env` (older setups and the AWS
+  server, which writes it from SSM). `vite.config.ts` reads `VITE_PROXY_TARGET` from the root `.env` (then
+  `frontend/.env`). Messages that said `backend/.env` now say `.env`.
+- Files: `README.md`, `.env.example`, `backend/app/core/config.py`, `frontend/vite.config.ts`,
+  `backend/app/{auth/service.py,core/sources.py,services/assistant.py}`,
+  `frontend/src/components/features/connect/DataSources.tsx`, `CLAUDE.md`. Context: `02-architecture.md`,
+  `03-frontend-backend-connection.md`, `04-tech-stack.md`, `13-known-issues.md`, `15-decisions.md`.
+  Backup: `backups/ImpactMesh-one-readme-env-20261214/`.
+
+## 2026-12-14 · Changed · One pipeline file: deploy.yml; backend deploys first; HTTPS kept by the pipeline
+- Order: `frontend-deploy` now waits for `backend-deploy` (or runs right after the build when the backend did not
+  change), because Amplify forwards `/api` to the backend. The backend deploy also runs `infra/backend/web.sh`
+  with `web_domain` read from the backend state, so the HTTPS website survives a rebuild without a manual step.
+- `backend.yml` and `frontend.yml` merged into `deploy.yml` (asked for). A `changes` job (dorny/paths-filter) decides
+  what a push touched; then `backend-test` → `backend-deploy` and/or `frontend-build` → `frontend-deploy` run, in
+  parallel when both parts changed. Job steps are unchanged; Run workflow by hand runs both. `infra/` keeps its two
+  folders (`backend/`, `frontend/`), each with its own Terraform state.
+- Files: `.github/workflows/deploy.yml` (new), `backend.yml` and `frontend.yml` (removed), `README.md`, `CLAUDE.md`,
+  `frontend/README.md`, `infra/*/README.md`, `infra/backend/update.sh` (comment). Context: `02-architecture.md`,
+  `15-decisions.md`. Backup: `backups/ImpactMesh-monorepo-20261214/workflows-before-merge/`.
+
 ## 2026-12-14 · Changed · One repo in the review layout; only AWS keys in GitHub; chat answers from ChromaDB
 - Back to one repo (ImpactMesh-AI, history kept) in the project review's layout: `frontend/`, `backend/`,
   `infra/backend` + `infra/frontend` (Terraform and deploy scripts, moved out of the parts), `docs/` (was

@@ -10,7 +10,7 @@ Versions are the ones installed on the development machine (Windows).
 | Node.js | Frontend dev server and build | 24.11.1 |
 | PostgreSQL | Demo data, car-sales data, ImpactMesh's own records | 18.1 |
 | Ollama + qwen2.5:7b | Local LLM for narratives (optional) | 0.40.21 |
-| OpenAI API (gpt-4o-mini) | Optional LLM; used by the assistant when a key is set | key in `backend/.env` |
+| OpenAI API (gpt-4o-mini) | Optional LLM; used by the assistant when a key is set | key in `.env` |
 | Git | Version control | 2.52.0 |
 | Terraform + AWS CLI | AWS deployment (`infra/backend`, `infra/frontend`) | 1.6+ / 2.x |
 
@@ -25,7 +25,7 @@ Versions are the ones installed on the development machine (Windows).
 | psycopg (3) | PostgreSQL driver and pool | 3.3.9 |
 | SQLAlchemy | Writing uploaded CSV/Excel into tables | 2.1.10 |
 | pandas | Reading uploads | 3.1.2 |
-| pydantic / pydantic-settings | Request validation / `backend/.env` settings | 2.14.4 / 2.16.4 |
+| pydantic / pydantic-settings | Request validation / `.env` settings | 2.14.4 / 2.16.4 |
 | httpx | Calls to LLMs, mock APIs, replays | 0.29.0 |
 | jsonschema | API responses vs their OpenAPI contract | 4.26.0 |
 | ChromaDB | Vector store for RAG | 1.5.9 |

@@ -44,10 +44,12 @@ After approved fixes the health score rises (car sales: about 69 -> 100), with b
 - Detection is plain SQL and code, so numbers are exact and repeatable. The LLM only writes the narrative.
 - Agents read client data only through a read-only MCP server.
 - Nothing changes data without an explicit human approval; added data sources are read-only for SQL fixes.
-- Runs locally: PostgreSQL, Ollama and the app on one Windows machine; no Docker, no cloud required.
+- Runs locally on one Windows machine (PostgreSQL, Ollama, the app; no Docker), and on AWS with Terraform and
+  one GitHub pipeline (Amplify for the frontend; EC2, RDS, S3 and SSM for the backend).
 
 ## Scope
 
 In: PostgreSQL sources, REST APIs with OpenAPI, CSV-fed ETL jobs, the two scenarios, monitoring and alerts.
-Out (POC): login and roles, other database engines, real cloud deployment, PDF export, multi-tenant use.
+Also in: sign-in with roles, the chat assistant, AWS deployment.
+Out (POC): other database engines, importing logs from a real API gateway, PDF export, multi-tenant use.
 Known gaps are listed in `13-known-issues.md`.

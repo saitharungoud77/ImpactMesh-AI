@@ -6,13 +6,18 @@
 2. `request()` does `fetch('/api/...')` with a **relative** path and the sign-in token (`Authorization: Bearer`,
    from `lib/auth.ts`). A 401 signs the user out (back to `/login`). On error it throws the backend's `detail` text.
 3. The Vite dev server (`frontend/vite.config.ts`) proxies every `/api` call to the backend
-   (`VITE_PROXY_TARGET` in `frontend/.env`, default `http://127.0.0.1:8000`). The browser sees one origin, so no CORS issues.
+   (`VITE_PROXY_TARGET` in the repo-root `.env`, default `http://127.0.0.1:8000`). The browser sees one origin, so no CORS issues.
 4. FastAPI routes in `backend/app/api/routes/*.py` validate the body with Pydantic (`app/schemas/requests.py`)
    and call a service in `backend/app/services`.
 5. The JSON response is typed on the frontend by `lib/types.ts` (investigations; re-exports `sourceTypes.ts` and
    `systemTypes.ts`) and `lib/monitoringTypes.ts`.
 
 CORS is still configured (`CORS_ORIGINS`, default `http://localhost:5173`) for calling the API directly.
+
+**On AWS** the path is the same, only the forwarder changes: the browser opens the Amplify site
+(`https://main.<app id>.amplifyapp.com`), Amplify forwards `/api/*` to `https://<web_domain>/api/` (nginx on the
+EC2 instance, Let's Encrypt certificate), and nginx passes it to FastAPI on `127.0.0.1:8000`. Still one origin
+for the browser, so no CORS; live events pass through unbuffered.
 
 ## Three ways data reaches the screen
 
@@ -38,4 +43,4 @@ result. Scheduled checks run inside an asyncio task started in the app lifespan 
 ## Backend structure for a request
 
 route (`api/routes`) -> service (`services`) -> repository / agents / executor -> `core.db` (psycopg pool) or
-MCP client. Settings come from `backend/.env` via `core/config.py` (pydantic-settings).
+MCP client. Settings come from the repo-root `.env` (and `backend/.env` if present) via `core/config.py` (pydantic-settings).

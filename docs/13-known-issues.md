@@ -21,10 +21,13 @@ Listed openly so nobody discovers them in a demo. Add a gap here the moment you 
 - The live-investigation stream takes the token in its URL (EventSource cannot send headers).
 - Sample rows (up to 5 per finding) are stored in reports and may contain personal data.
 - Connections to external databases do not force TLS.
-- The OpenAI key in `backend/.env` must be kept private; replace it if it was ever shared.
+- The OpenAI key in `.env` must be kept private; replace it if it was ever shared.
 
-- AWS (Terraform): CloudFront reaches the backend over plain HTTP on port 8000 (only CloudFront's addresses may
-  connect); production should add a load balancer with HTTPS. Terraform state holds the secrets: keep it private.
+- AWS: Amplify reaches the backend over HTTPS (nginx on the instance, Let's Encrypt); nginx talks to FastAPI on
+  127.0.0.1:8000. Production should add a load balancer with an ACM certificate and a real domain. Terraform state
+  holds secrets: it stays in the private, encrypted state bucket.
+- AWS: changes to the backend infrastructure (`infra/backend/*.tf`) are applied from a PC, not the pipeline,
+  because its passwords stay in the local `terraform.tfvars`.
 - AWS: CloudFront distributions are not allowed on the account yet; the frontend uses Amplify Hosting instead.
   Amplify's long-connection limit may cut the live investigation stream early (refresh shows the result).
 - HTTPS uses `<ip>.sslip.io` (a free public DNS service) until a real domain is set as `web_domain`.
