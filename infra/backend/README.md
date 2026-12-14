@@ -6,9 +6,9 @@ Creates, in your account's default VPC:
 |---|---|
 | **EC2** (Amazon Linux 2023, `m7i-flex.large`, Elastic IP) | Runs the FastAPI backend on port 8000 and the three mock APIs (8101-8103, local only) as systemd services |
 | **RDS PostgreSQL** (`db.t4g.micro`, encrypted, private) | The `impactmesh` database; optionally the `carsales` demo database too |
-| **S3 docs bucket** (private, encrypted, versioned) | `knowledge/` (documents the root-cause agent and the chat bot use) and `context/` (the `docs/` notes) |
+| **S3 docs bucket** (private, encrypted, versioned) | `knowledge/` (documents the root-cause agent and the chat bot use) and `docs/` (the project notes) |
 | **SSM Parameter Store** (SecureString) | Database URL and password, admin password, OpenAI key; the instance reads them at boot |
-| **Security groups** | Port 8000 only from CloudFront; port 80 (website) only if you set `web_cidr`; PostgreSQL only from the instance; SSH only if you set `ssh_cidr` |
+| **Security groups** | Ports 80 and 443 (nginx website, which forwards `/api` to the API on the instance) only if you set `web_cidr`; the API port 8000 is not open; PostgreSQL only from the instance; SSH only if you set `ssh_cidr` |
 | **IAM role** | Session Manager access, read its own SSM settings, read the docs bucket |
 
 ## Deploy
@@ -53,9 +53,9 @@ terraform output -raw web_domain
 
 - **Secrets**: kept in SSM, not in user data. Terraform also keeps them in its state, which lives in the private,
   encrypted state bucket (`backend/terraform.tfstate`); only your AWS user can read it.
-- **HTTPS**: browsers reach CloudFront over HTTPS. CloudFront to the instance is plain HTTP on port 8000,
-  limited to CloudFront's addresses. For production put an Application Load Balancer with an ACM certificate
-  in front of the instance and switch the CloudFront origin to HTTPS.
+- **HTTPS**: browsers reach Amplify over HTTPS, Amplify reaches nginx on the instance over HTTPS (Let's Encrypt),
+  and nginx passes `/api` to FastAPI on the instance itself. For production put an Application Load Balancer with
+  an ACM certificate and a real domain in front of the instance.
 - **AI model**: set `openai_api_key` for model-written root-cause text and the chat bot. Without it the backend
   uses template text and the chat bot says it cannot reach a model.
 - **Uploaded files** on the Data Quality page are kept on the instance disk (`data/uploads`).
@@ -95,7 +95,9 @@ Answer `yes` to copy it. After that the pipeline and every PC share the same sta
 
 ## Updating the backend
 
-Pushing to `main` runs `.github/workflows/backend.yml` (tests, then this update). It needs only the GitHub
+Pushing a change under `backend/`, `infra/backend/` or `docs/` to `main` runs the backend jobs of
+`.github/workflows/deploy.yml` (tests, then this update, then `web.sh` so the HTTPS website is
+always in place). It needs only the GitHub
 secrets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`: it reads `instance_id` and `docs_bucket` from this
 Terraform state in S3, so a rebuilt instance is picked up by itself. By hand: push, then from `infra\backend`:
 

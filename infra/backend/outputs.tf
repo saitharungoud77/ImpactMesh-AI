@@ -1,5 +1,5 @@
 output "backend_origin_domain" {
-  description = "Give this to the frontend Terraform as backend_origin_domain."
+  description = "Public DNS name of the instance (the website uses web_domain instead)."
   value       = aws_eip.backend.public_dns
 }
 
@@ -13,7 +13,7 @@ output "rds_endpoint" {
 }
 
 output "docs_bucket" {
-  description = "Knowledge documents (knowledge/) and project notes (context/)."
+  description = "Knowledge documents (knowledge/) and project notes (docs/)."
   value       = aws_s3_bucket.docs.id
 }
 

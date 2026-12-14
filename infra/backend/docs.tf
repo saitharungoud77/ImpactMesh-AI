@@ -1,5 +1,5 @@
 # Documents in S3: the knowledge base the root-cause agent and the chat bot use (backend/knowledge) and the
-# project notes (context/). The instance syncs knowledge/ from here at boot, so updating a document is an
+# project notes (docs/). The instance syncs knowledge/ from here at boot, so updating a document is an
 # upload plus a restart, with no code change. Private, encrypted and versioned.
 resource "aws_s3_bucket" "docs" {
   bucket_prefix = "${var.project}-docs-"
@@ -28,7 +28,7 @@ resource "aws_s3_bucket_versioning" "docs" {
 
 locals {
   knowledge_dir = "${path.module}/../../backend/knowledge"
-  context_dir   = "${path.module}/../../docs"
+  notes_dir     = "${path.module}/../../docs"
 }
 
 resource "aws_s3_object" "knowledge" {
@@ -40,11 +40,11 @@ resource "aws_s3_object" "knowledge" {
   content_type = "text/markdown"
 }
 
-resource "aws_s3_object" "context" {
-  for_each     = fileset(local.context_dir, "*.md")
+resource "aws_s3_object" "notes" {
+  for_each     = fileset(local.notes_dir, "*.md")
   bucket       = aws_s3_bucket.docs.id
-  key          = "context/${each.value}"
-  source       = "${local.context_dir}/${each.value}"
-  etag         = filemd5("${local.context_dir}/${each.value}")
+  key          = "docs/${each.value}"
+  source       = "${local.notes_dir}/${each.value}"
+  etag         = filemd5("${local.notes_dir}/${each.value}")
   content_type = "text/markdown"
 }

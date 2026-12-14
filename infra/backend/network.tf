@@ -11,23 +11,12 @@ data "aws_subnets" "default" {
   }
 }
 
-# CloudFront's origin-facing addresses: only CloudFront may call the backend on port 8000.
-data "aws_ec2_managed_prefix_list" "cloudfront" {
-  name = "com.amazonaws.global.cloudfront.origin-facing"
-}
-
+# The API itself (port 8000) is not open to the outside: nginx on 80/443 (below) forwards /api to it on the
+# instance. (The description is kept as it was: changing it would make AWS recreate the group.)
 resource "aws_security_group" "backend" {
   name        = "${var.project}-backend"
   description = "ImpactMesh backend: port 8000 from CloudFront only"
   vpc_id      = data.aws_vpc.default.id
-
-  ingress {
-    description     = "API from CloudFront"
-    from_port       = 8000
-    to_port         = 8000
-    protocol        = "tcp"
-    prefix_list_ids = [data.aws_ec2_managed_prefix_list.cloudfront.id]
-  }
 
   # Website served by nginx on this instance (web.sh): HTTPS on 443; port 80 only redirects and answers
   # Let's Encrypt's certificate checks.

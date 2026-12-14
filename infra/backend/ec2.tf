@@ -1,4 +1,4 @@
-# One Amazon Linux 2023 instance runs the FastAPI backend (port 8000, reached only through CloudFront) and the
+# One Amazon Linux 2023 instance runs the FastAPI backend (port 8000, reached only through nginx on 80/443) and the
 # three mock APIs (8101-8103, local only). Managed with SSM Session Manager; SSH only if ssh_cidr is set.
 data "aws_ssm_parameter" "al2023" {
   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"

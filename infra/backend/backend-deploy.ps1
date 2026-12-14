@@ -1,5 +1,5 @@
 # Updates the backend on the EC2 instance to the latest commit on GitHub (main), the same steps the old
-# GitHub workflow ran: upload knowledge + context docs, then git pull and update.sh on the instance through SSM.
+# GitHub workflow ran: upload knowledge + docs/, then git pull and update.sh on the instance through SSM.
 # Push your commit first, then run from infra\backend:   .\backend-deploy.ps1
 param([string]$Region = "ap-south-1", [string]$Branch = "main")
 $ErrorActionPreference = "Stop"
@@ -12,8 +12,8 @@ try {
   $id = terraform output -raw instance_id; Check "terraform output instance_id"
 
   aws s3 sync ..\..\backend\knowledge "s3://$bucket/knowledge/" --delete --region $Region; Check "upload knowledge"
-  aws s3 sync ..\..\docs "s3://$bucket/context/" --delete --exclude "*" --include "*.md" --region $Region
-  Check "upload context"
+  aws s3 sync ..\..\docs "s3://$bucket/docs/" --delete --exclude "*" --include "*.md" --region $Region
+  Check "upload docs"
 
   # SSM runs as root with no HOME, so set it and pass safe.directory to each git call.
   $git = "git -c safe.directory=/opt/impactmesh"

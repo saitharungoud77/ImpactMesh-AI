@@ -16,11 +16,11 @@ itself. The previous S3 + CloudFront version is in `backups/ImpactMesh-amplify-2
 
 ## Deploy (automatic, GitHub pipeline)
 
-`.github/workflows/frontend.yml` runs on every push to `main` that changes `frontend/` or `infra/frontend/`: lint,
-test and build, then
+The frontend jobs of `.github/workflows/deploy.yml` run on every push to `main` that changes `frontend/` or
+`infra/frontend/`: lint, test and build, then
 `terraform apply` (creates the Amplify app and branch if they do not exist, adopts one made by hand) and
 publishes the build to Amplify, waiting until it is live. Pull requests only lint and build. You can also start
-it by hand: GitHub, **Actions > Deploy frontend > Run workflow**.
+it by hand: GitHub, **Actions > Deploy > Run workflow** (runs both parts).
 
 ### One-time setup
 
