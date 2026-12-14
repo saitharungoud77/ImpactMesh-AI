@@ -1,6 +1,6 @@
 """Data sources the Database agent can investigate (read-only, through MCP).
 
-Source 0 is the built-in demo database from backend/.env. Others are added on the Connect page and kept in
+Source 0 is the built-in demo database from .env. Others are added on the Connect page and kept in
 app.data_sources. Exactly one source is active; with none marked active, the demo database is.
 """
 from psycopg.conninfo import make_conninfo

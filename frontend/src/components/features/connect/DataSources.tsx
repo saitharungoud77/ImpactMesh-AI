@@ -6,7 +6,7 @@ import { GlassCard } from '../../shared/GlassCard'
 import { StatusPill } from '../../shared/StatusPill'
 import { AddSourceForm } from './AddSourceForm'
 
-const where = (s: DataSource) => (s.builtin ? `from backend/.env · schema ${s.schema}` : `${s.host}:${s.port} / ${s.dbname} · schema ${s.schema} · user ${s.username}`)
+const where = (s: DataSource) => (s.builtin ? `from .env · schema ${s.schema}` : `${s.host}:${s.port} / ${s.dbname} · schema ${s.schema} · user ${s.username}`)
 
 // Pick which database the agents investigate. Reads go through the read-only MCP server.
 export function DataSources({ onChange }: { onChange: () => void }) {

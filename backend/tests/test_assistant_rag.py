@@ -46,5 +46,7 @@ def test_assistant_finds_answers_after_the_doc_files_are_deleted(project):
 
 def test_project_docs_stay_out_of_root_cause_and_knowledge_search(project):
     store.ingest_project_docs(project)
-    assert store.search("inventory API port", k=3) == []  # only runbooks and incidents there
-    assert store.list_sources() == []
+    store.add_document("runbook.md", "# Runbook\n\n## Quotes failing\nRestart the inventory API on port 8103.")
+    hits = store.search("inventory API port", k=3)  # what the root-cause agent and Knowledge search use
+    assert hits and all(h["kind"] != "project" for h in hits)
+    assert store.list_sources() == [{"source": "runbook.md", "kind": "doc", "chunks": 1}]

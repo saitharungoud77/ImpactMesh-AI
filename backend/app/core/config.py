@@ -1,4 +1,8 @@
-"""Typed settings loaded from environment variables and .env in this repo's root (see .env.example)."""
+"""Typed settings loaded from environment variables and the .env in the repo root (template: .env.example).
+
+backend/.env is also read (older setups, and the AWS server, which writes it from SSM); it wins where both
+set a value. A value set in the environment wins over both.
+"""
 from functools import lru_cache
 from pathlib import Path
 
@@ -8,7 +12,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=(BACKEND_DIR.parent / ".env", BACKEND_DIR / ".env"), extra="ignore")
 
     database_url: str = "postgresql://impactmesh:impactmesh@localhost:5432/impactmesh"
     # Schemas the MCP server is allowed to read. The client's data lives in "crm".

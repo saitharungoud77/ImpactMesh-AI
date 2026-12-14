@@ -94,12 +94,12 @@ def ensure_admin() -> None:
     if db.fetch_one("SELECT 1 FROM app.users WHERE username = %s", (name,)):
         return
     if not s.admin_password:
-        log.warning("admin %s does not exist: set ADMIN_PASSWORD in backend/.env and restart "
+        log.warning("admin %s does not exist: set ADMIN_PASSWORD in .env and restart "
                     "(or run app.auth.create_admin)", name)
         return
     try:
         create_user(s.admin_username, s.admin_password, "admin")
     except ValueError as exc:  # a weak password must not stop the backend from starting
-        log.error("admin not created: ADMIN_PASSWORD in backend/.env is too weak (%s); fix it and restart", exc)
+        log.error("admin not created: ADMIN_PASSWORD in .env is too weak (%s); fix it and restart", exc)
         return
-    log.info("created admin user %s from backend/.env", s.admin_username)
+    log.info("created admin user %s from .env", s.admin_username)

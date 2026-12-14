@@ -43,7 +43,7 @@ button names; no headings or tables. Keep it under 220 words.
   Their SQL fixes are suggestions only: the user runs them and presses **Mark as done** (or **Not needed**).
   API Health and Pipeline agents run only where an API or pipeline is linked to the source (demo, carsales,
   or a Data Quality pipeline); otherwise only the Database agent runs.
-- Source 0, "Demo database", comes from backend/.env and cannot be removed.
+- Source 0, "Demo database", comes from .env (DATABASE_URL) and cannot be removed.
 - The carsales source is linked to its own pipeline (etl_vehicle_stock: stock file -> public.vehicle_stock) and
   API (inventory-api on port 8103, price quotes), so all three agents run on it. **Reset car-sales scenario** on
   **Connect** creates the incident (renamed price column -> NULL prices -> 502 quotes). One-time setup:
@@ -101,5 +101,5 @@ def chat(history: list[dict], page: str | None = None, investigation_id: str | N
         return {"reply": reply, "model": model, "ok": True}
     except Exception as exc:  # noqa: BLE001 - shown to the user as a friendly message
         log.warning("assistant failed: %s", exc)
-        return {"reply": "I can't reach the AI model right now. Check OPENAI_API_KEY in backend/.env (or that Ollama "
+        return {"reply": "I can't reach the AI model right now. Check OPENAI_API_KEY in .env (or that Ollama "
                          "is running), restart the backend, and try again.", "model": "", "ok": False}
