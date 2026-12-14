@@ -1,22 +1,23 @@
 """The ImpactMesh assistant: the chat button on every signed-in page.
 
 It answers questions about ImpactMesh and about the problems on screen, grounded in the project's own docs
-(README, context/, the knowledge folder) plus live context: the page, the investigation shown there (problems,
-root cause, fixes and their status, re-scan) and the active data source.
+(README, docs/, the knowledge folder), retrieved from the vector database (ChromaDB), plus live context:
+the page, the investigation shown there (problems, root cause, fixes and their status, re-scan) and the active
+data source.
 It uses OpenAI when a key is set, else the configured local model. It only reads; it never runs fixes.
 """
 import logging
-from functools import lru_cache
 
 import httpx
 
 from app.core import llm, sources
-from app.core.config import BACKEND_DIR, get_settings
+from app.core.config import get_settings
+from app.rag import store
 from app.services import assistant_context
 
 log = logging.getLogger(__name__)
-ROOT = BACKEND_DIR.parent
 MAX_TURNS = 12
+TOP_K = 8  # documentation sections retrieved per question
 
 RULES = """You are the ImpactMesh AI assistant inside the ImpactMesh web app.
 Answer questions about ImpactMesh (what it does, its pages, its five agents, how to run it, the demo
@@ -54,12 +55,14 @@ button names; no headings or tables. Keep it under 220 words.
   loading when the vendor file's columns changed; resolve it with Map and re-run, Accept new schema, or Dismiss."""
 
 
-@lru_cache
-def _docs() -> str:
-    notes = [p for p in sorted((ROOT / "context").glob("*.md")) if "change-log" not in p.name]
-    files = [ROOT / "README.md", *notes, *sorted((BACKEND_DIR / "knowledge").glob("*.md"))]
-    parts = [f"### {p.relative_to(ROOT).as_posix()}\n{p.read_text(encoding='utf-8')}" for p in files if p.is_file()]
-    return "\n\n".join(parts)[:60000]
+def _knowledge(question: str) -> str:
+    """The documentation sections closest to the question, from ChromaDB (project docs and knowledge base)."""
+    try:
+        hits = store.search(question, k=TOP_K, project_docs=True)
+    except Exception as exc:  # noqa: BLE001 - the assistant still answers from the key facts and live context
+        log.warning("knowledge search failed: %s", exc)
+        return "No documentation available."
+    return "\n\n".join(f"### {h['source']} › {h['section']}\n{h['text']}" for h in hits) or "No documentation found."
 
 
 def _live(page: str | None = None, investigation_id: str | None = None) -> str:
@@ -89,7 +92,9 @@ def _call(messages: list[dict]) -> tuple[str, str]:
 
 
 def chat(history: list[dict], page: str | None = None, investigation_id: str | None = None) -> dict:
-    system = f"{RULES}\n\n## Live context\n{_live(page, investigation_id)}\n\n## Documentation\n{_docs()}"
+    question = next((m["content"] for m in reversed(history) if m.get("role") == "user"), "")
+    docs = _knowledge(f"{page or ''} {question}".strip())
+    system = f"{RULES}\n\n## Live context\n{_live(page, investigation_id)}\n\n## Documentation\n{docs}"
     messages = [{"role": "system", "content": system}, *history[-MAX_TURNS:]]
     try:
         reply, model = _call(messages)

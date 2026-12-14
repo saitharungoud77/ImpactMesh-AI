@@ -35,7 +35,7 @@ async def lifespan(_: FastAPI):
         conn.execute((BACKEND_DIR / "sql" / "app_schema.sql").read_text())
     registry.seed_defaults()
     accounts.ensure_admin()
-    log.info("knowledge base: %s chunks indexed", store.ingest_folder())
+    log.info("knowledge base: %s chunks indexed", store.ingest_folder() + store.ingest_project_docs())
     monitor = asyncio.create_task(scheduler.loop())  # scheduled checks (Monitoring page)
     yield
     monitor.cancel()
