@@ -8,7 +8,7 @@ across them, and propose fixes that run only after a person approves each one.
 > Proof of concept. The demo scenario uses a sample CRM database and mock microservices.
 > See [docs/13-known-issues.md](docs/13-known-issues.md) before showing it to anyone.
 
-**Demo video:** [Watch the walkthrough on Loom](https://www.loom.com/share/509c65aacffc4a75b7f3dab0d4b5ba79)
+**Demo video:** [Watch the walkthrough on Loom](https://www.loom.com/share/af12605df2944aa58593e2383f680c64)
 · **Live app:** https://main.d3py31g5sr47gb.amplifyapp.com
 
 This README is the one guide for the whole repo: frontend, backend, settings, running, checks and deployment.
